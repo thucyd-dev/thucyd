@@ -1,0 +1,26 @@
+# --------------------
+# Python related files
+# --------------------
+
+# python
+*.pyc
+**/.cache
+
+# package and distribution
+**/.coverage
+**/htmlcov
+**/dist/
+**.egg-info
+
+# --------------------
+# OS generated files #
+# --------------------
+
+.DS_Store
+
+# --------------------
+# pycharm config
+# --------------------
+
+**/.idea
+
