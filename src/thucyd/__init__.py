@@ -1,0 +1,13 @@
+"""
+-------------------------------------------------------------------------------
+
+`thucyd` package top-level import
+
+-------------------------------------------------------------------------------
+"""
+
+# AUTO-GENERATED version
+__version__ = '0.1.1'
+
+# load eigen subpackage into thucyd package namespace
+from . import eigen
