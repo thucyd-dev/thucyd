@@ -45,7 +45,7 @@ def orient_eigenvectors(V: np.ndarray, E: np.ndarray):
         Eigenvalue matrix conformant to Vor, see Note 2.
 
     sign_flip_vector: np.ndarray
-        Vector of signs that was applied to (sorted) `V` such that `Vor` is 
+        Vector of signs that was applied to (sorted) `V` such that `Vor` is
         oriented.
 
     theta_matrix: np.ndarray
