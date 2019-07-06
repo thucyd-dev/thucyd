@@ -32,7 +32,7 @@ setup(
     url='https://gitlab.com/thucyd-dev/thucyd',
 
     # key meta
-    version='0.1.1',
+    version='0.1.2',
     license='Apache License 2.0',
     description="""Scientific library for realtime signal processing and eigenanalysis of evolving systems.""",
     long_description=read('README.md'),
