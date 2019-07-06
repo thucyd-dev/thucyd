@@ -134,6 +134,10 @@ class TestEigenImpl(unittest.TestCase):
         # setup dimensions
         full_dims = np.arange(2, 11)
 
+        # test setup
+        precision = 6
+        rebase = np.power(10, precision)
+
         # test-setup: iterate on full dimensions
         for full_dim in full_dims:
 
@@ -177,10 +181,6 @@ class TestEigenImpl(unittest.TestCase):
                     impl.construct_subspace_rotation_matrix(
                         full_dim, cursor, angles_test
                     )
-
-                # test setup
-                precision = 6
-                rebase = np.power(10, precision)
 
                 # test element wise
                 with self.subTest(
@@ -442,6 +442,10 @@ class TestEigenImpl(unittest.TestCase):
         # setup dimensions
         full_dims = np.arange(2, 11)
 
+        # test setup
+        precision = 6
+        rebase = np.power(10, precision)
+
         # test-setup: iterator on full dimensions
         for full_dim in full_dims:
 
@@ -458,10 +462,6 @@ class TestEigenImpl(unittest.TestCase):
             # run-test: call focus fcxn
             Vor_response = impl.generate_oriented_eigenvectors(theta_matrix)
 
-            # test setup
-            precision = 6
-            rebase = np.power(10, precision)
-
             # test element wise
             with self.subTest(
                     msg="test dimension: {0}".format(full_dim)):
@@ -470,6 +470,99 @@ class TestEigenImpl(unittest.TestCase):
                     np.round(rebase * Vor_response).tolist(),
                     np.round(rebase * Vor_answer).tolist())
 
+    def test_generate_oriented_eigenvectors_kth_over_dimensions(self):
+        """
+        A separate test confirmed that Vor = V S = R. To generate R, a
+        cascade of rotation matrices was built.
+
+        When called with a particular index (kth index),
+
+            generate_oriented_eigenvectors(angles_matrix, k)
+
+        returns the rotation matrix R_k associated with the kth eigenvector.
+        In order to validate the correctness the relation
+
+            Vor[:, :(k+1)] ~ R_1 R_2 ... R_k
+
+        is tested. Defining W_k = R_1 R_2 ... R_k, the test reduces to
+
+            -         -       -          -
+            | . . + + |       | . .  * * |
+            | . . + + |   ~   | . .  * * |
+            | . . + + |       | . .  * * |
+            | . . + + |       | . .  * * |
+            -         -       -          -
+               Vor                W_k
+
+        where the norm of the . columns ought to be ~zero whereas the norm of
+        the (+, *) columns ought to be > 0.
+
+        """
+
+        # setup dimensions
+        full_dims = np.arange(2, 11)
+
+        # test-setup: iterator on full dimensions
+        for full_dim in full_dims:
+
+            # setup a mock eigenvector and eigenvalue mtx
+            A = np.eye(full_dim)
+            A[:, 0] = 1. / np.sqrt(full_dim)
+            V, _ = np.linalg.qr(A)
+            E = np.diag(np.arange(full_dim)[::-1])
+
+            # test-setup: cast into an oriented basis
+            Vor, _, _, theta_matrix, sort_indices = \
+                impl.orient_eigenvectors(V, E)
+
+            # test setup
+            precision = 6
+            rebase = np.power(10, precision)
+            np.set_printoptions(precision=precision, suppress=True)
+
+            def fix(v):
+                return np.round(rebase * v)
+
+            # build W_k
+            W_k = np.eye(full_dim)
+
+            # test-setup: iterate across columns in (Vor, W_k)
+            for cursor in np.arange(full_dim):
+
+                k = cursor + 1
+
+                # run-test: call focus fcxn
+                W_k = W_k.dot(
+                    impl.generate_oriented_eigenvectors(theta_matrix, k)
+                )
+
+                # compute norms across select matrix entries
+                first_k_columns_norm = np.linalg.norm(
+                    Vor[:, :k] - W_k[:, :k]
+                )
+
+                remaining_columns_norm = np.linalg.norm(
+                    Vor[:, k:] - W_k[:, k:]
+                )
+
+                # test norms
+                with self.subTest(
+                        msg="test k-columns match - fdim {0} k {1}"
+                                .format(full_dim, k)):
+
+                    # the first k columns match
+                    self.assertEqual(0., fix(first_k_columns_norm))
+
+                    # the remaining columns mismatch in general
+                    # however, when there is only one rotation left, that
+                    # rotation is the identity
+                    #       R_(full_dim) = I
+                    # so the last column of W_k will match Vor one step before
+                    # k = full_dim.
+                    if k < full_dim - 1:
+                        self.assertNotEqual(0., fix(remaining_columns_norm))
+                    else:
+                        self.assertEqual(0., fix(remaining_columns_norm))
 
 
 
