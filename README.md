@@ -1,4 +1,4 @@
-<img src="https://assets.gitlab-static.net/thucyd-dev/thucyd/raw/master/images/thucyd-tile-logo.1500px.png" alt="drawing" height="200"/>
+<img src="https://assets.gitlab-static.net/thucyd-dev/thucyd/raw/master/images/thucyd-tile-logo.1500px.png" alt="drawing" height="150"/>
 
 
 # Eigenanalysis and Filters for Signal Processing
@@ -6,8 +6,10 @@
 [![pipeline status](https://gitlab.com/thucyd-dev/thucyd/badges/master/pipeline.svg)](https://gitlab.com/thucyd-dev/thucyd/pipelines)
 [![coverage report](https://gitlab.com/thucyd-dev/thucyd/badges/master/coverage.svg)](https://gitlab.com/thucyd-dev/thucyd/commits/master)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://gitlab.com/thucyd-dev/thucyd/blob/master/LICENSE)
-[![pypi version](https://img.shields.io/pypi/v/thucyd.svg)](https://pypi.python.org/pypi/thucyd)
 [![python versions](https://img.shields.io/pypi/pyversions/thucyd.svg)](https://pypi.python.org/pypi/thucyd)
+[![numpy versions](https://img.shields.io/badge/numpy-%3E%3D1.14-blue.svg)](https://www.numpy.org/)
+[![pypi version](https://img.shields.io/pypi/v/thucyd.svg)](https://pypi.python.org/pypi/thucyd)
+[![Conda Version](https://img.shields.io/conda/vn/conda-forge/thucyd.svg)](https://anaconda.org/conda-forge/thucyd)
 
 
 ## What is `thucyd`?
