@@ -1,5 +1,5 @@
 {% set name = "thucyd" %}
-{% set version = "0.1.2" %}
+{% set version = "0.2.3" %}
 
 package:
   name: "{{ name|lower }}"
@@ -17,10 +17,10 @@ build:
 requirements:
   host:
     - pip
-    - python >=3.5
+    - python >=3.7
   run:
-    - numpy >=1.14
-    - python >=3.5
+    - numpy >=1.23
+    - python >=3.7
 
 test:
   imports:

@@ -9,6 +9,3 @@
 *.gz binary
 *.zip binary
 
-# art 
-*.ai binary 
-*.ase binary  

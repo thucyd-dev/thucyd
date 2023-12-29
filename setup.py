@@ -20,59 +20,54 @@ from setuptools import setup
 
 def read(*names, **kwargs):
     with io.open(
-        join(dirname(__file__), *names),
-        encoding=kwargs.get('encoding', 'utf8')
+        join(dirname(__file__), *names), encoding=kwargs.get("encoding", "utf8")
     ) as fh:
         return fh.read()
 
 
 setup(
     # id
-    name='thucyd',
-    url='https://gitlab.com/thucyd-dev/thucyd',
-
+    name="thucyd",
+    url="https://gitlab.com/thucyd-dev/thucyd",
     # key meta
-    version='0.1.2',
-    license='Apache License 2.0',
-    description="""Scientific library for realtime signal processing and eigenanalysis of evolving systems.""",
-    long_description=read('README.md'),
-    long_description_content_type='text/markdown',
-
+    version="0.2.3",
+    license="Apache License 2.0",
+    description="""Reference library for advanced eigenanalysis.""",
+    long_description=read("README.md"),
+    long_description_content_type="text/markdown",
     # authorship and related
-    author='Jay Damask',
-    author_email='jaydamask@buell-lane-press.co',
-
+    author="Jay Damask",
+    author_email="jaydamask@buell-lane-press.co",
     # project meta
     project_urls={
-        'Documentation': 'https://gitlab.com/thucyd-dev/thucyd/',
-        'Changelog': 'https://gitlab.com/thucyd-dev/thucyd/',
-        'Issue Tracker': 'https://gitlab.com/thucyd-dev/thucyd/issues',
+        "Documentation": "https://gitlab.com/thucyd-dev/thucyd/",
+        "Changelog": "https://gitlab.com/thucyd-dev/thucyd/",
+        "Issue Tracker": "https://gitlab.com/thucyd-dev/thucyd/issues",
     },
-    keywords=[
-        'signal processing', 'eigen'
-    ],
+    keywords=["eigenanalysis"],
     classifiers=[
         # ref to https://pypi.org/pypi?%3Aaction=list_classifiers
-        'Development Status :: 3 - Alpha',
-        'Environment :: Console',
-        'Intended Audience :: Science/Research',
-        'License :: OSI Approved :: Apache Software License',
-        'Operating System :: OS Independent',
-        'Programming Language :: Python :: 3.7',
-        'Topic :: Scientific/Engineering'
+        "Development Status :: 4 - Beta",
+        "Environment :: Console",
+        "Intended Audience :: Science/Research",
+        "License :: OSI Approved :: Apache Software License",
+        "Operating System :: OS Independent",
+        "Programming Language :: Python :: 3.7",
+        "Programming Language :: Python :: 3.8",
+        "Programming Language :: Python :: 3.9",
+        "Programming Language :: Python :: 3.10",
+        "Programming Language :: Python :: 3.11",
+        "Programming Language :: Python :: 3.12",
+        "Topic :: Scientific/Engineering",
     ],
-
     # packaging details
-    packages=find_packages(where='src'),
-    package_dir={'': 'src'},
+    packages=find_packages(where="src"),
+    package_dir={"": "src"},
     include_package_data=True,
     zip_safe=False,
-    py_modules=[splitext(basename(path))[0] for path in glob('src/*.py')],
-
+    py_modules=[splitext(basename(path))[0] for path in glob("src/*.py")],
     # requirements and dependencies
-    python_requires='>=3.5',
-    install_requires=[
-        'numpy>=1.14'
-    ],
+    python_requires=">=3.7",
+    install_requires=["numpy>=1.23"],
     extras_require={},
 )
