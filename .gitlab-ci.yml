@@ -21,6 +21,7 @@ stages:
 #       __init__.py files are included along that tree.
 test_and_cov_src:
   stage: test_and_cov
+  coverage: '/TOTAL.*\s+(\d+%)$/'
   script:
     - python -m unittest discover -v
     - coverage run --source=src --branch -m unittest && coverage report -m
