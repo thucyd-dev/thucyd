@@ -1,0 +1,32 @@
+# PyPi rc (template) file to locally store API tokens.
+# Remove the -template suffix, place this file in ~/.pypirc,
+# and fill in the API tokens from the pypi and testpypi accounts.
+
+# To upload with twine, exec either
+#  $ twine upload --repository testpypi_thucyd dist/<tar-file>
+#  $ twine upload --repository pypi_thucyd dist/<tar-file>
+
+[distutils]
+  index-servers =
+    pypi
+    pypi_thucyd
+    testpypi
+    testpypi_thucyd
+
+[pypi]
+  username = __token__
+  password = pypi-
+
+[pypi_thucyd]
+  repository = https://upload.pypi.org/legacy/
+  username = __token__
+  password = pypi-
+
+[testpypi]
+  username = __token__
+  password = pypi-
+
+[testpypi_thucyd]
+  repository = https://test.pypi.org/legacy/
+  username = __token__
+  password = pypi-

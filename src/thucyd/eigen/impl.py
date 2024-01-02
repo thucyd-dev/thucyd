@@ -193,7 +193,7 @@ def orient_eigenvectors_via_modified_arctan2_method(
 def orient_eigenvectors_via_arcsin_method(
     V: np.ndarray, E: np.ndarray
 ) -> tuple:
-    """Implements the modified `arcsin` method wherein angles in [-pi/2, pi/2].
+    """Implements the `arcsin` method wherein angles in [-pi/2, pi/2].
 
     Parameters
     ----------

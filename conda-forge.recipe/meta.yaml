@@ -1,5 +1,5 @@
 {% set name = "thucyd" %}
-{% set version = "0.2.3" %}
+{% set version = "0.2.4" %}
 
 package:
   name: "{{ name|lower }}"
@@ -31,7 +31,7 @@ about:
   license: Apache-2.0
   license_family: "APACHE"
   license_file: LICENSE
-  summary: "Scientific library for realtime signal processing and eigenanalysis of evolving systems."
+  summary: "Reference library for advanced eigenanalysis."
   dev_url: https://gitlab.com/thucyd-dev/thucyd
 
 extra:
