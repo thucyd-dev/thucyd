@@ -377,8 +377,8 @@ def solve_rotation_angles_in_subdimension_via_arctan2(
     such that
 
         -          -     -    -
-        | c2 c3 c4 |     | v1 |
-        | s2 c3 c4 |  =  | v2 |  <-- sub-cursor[1]
+        | c2 c3 c4 |     | v1 |  <-- sub-cursor-tail
+        | s2 c3 c4 |  =  | v2 |  <-- sub-cursor-head
         |   s3 c4  |     | v3 |
         |    s4    |     | v4 |
         -          -     -    -
@@ -387,9 +387,14 @@ def solve_rotation_angles_in_subdimension_via_arctan2(
 
     In relation to the vector above, the modified arctan2 method is
 
-        theta2 = arctan2(v2, v1)                major angle
-        theta3 = arctan2(v3, |v2 csc(theta2)|)  minor angle
-        theta4 = arctan2(v4, |v3 csc(theta3)|)  ""
+        theta2 = arctan2(v2, v1)                  major angle
+        theta3 = arctan2(v3 |sin(theta2)|, |v2|)  minor angle
+        theta4 = arctan2(v4 |sin(theta3)|, |v3|)  ""
+
+    In the presence of sparsity, where the `Vcol` contains one or more zeros,
+    the tail sub-cursor have to be advanced carefully so that it always points
+    to a nonzero element. The fast-path code skips this concern when `Vcol`
+    is dense, and the slow-path code deals with the indexing otherwise.
     """
 
     # irreducible subspace
@@ -403,21 +408,50 @@ def solve_rotation_angles_in_subdimension_via_arctan2(
     angles_work = np.zeros(full_dim)
 
     # first angle may sweep a major arc
-    sub_cursor = sub_cursors[1]
-    angles_work[sub_cursor] = np.arctan2(Vcol[sub_cursor], Vcol[sub_cursor - 1])
+    sub_cursor_tail = sub_cursors[0]
+    sub_cursor_head = sub_cursors[1]
+    angles_work[sub_cursor_head] = np.arctan2(
+        Vcol[sub_cursor_head], Vcol[sub_cursor_tail]
+    )
 
-    # remaining angles sweep minor arcs
-    for sub_cursor in sub_cursors[2:]:
-        # manage overflow of csc(x) = 1 / sin(x)
-        sine_value = np.sin(angles_work[sub_cursor - 1])
-        if sine_value == 0.0:
-            arctan2_val = np.sign(Vcol[sub_cursor]) * 0.0  # maintain signed 0
-        else:
-            arctan2_val = np.arctan2(
-                Vcol[sub_cursor],
-                np.abs(Vcol[sub_cursor - 1] / sine_value),
+    # split code path based on whether `Vcol` contains ~zero-value elements
+    eps_value = np.finfo(np.float64).eps
+    if np.all(np.abs(Vcol[1:]) > eps_value):  # fast path
+        # remaining angles sweep minor arcs
+        for sub_cursor_head in sub_cursors[2:]:
+            sub_cursor_tail = sub_cursor_head - 1
+            angles_work[sub_cursor_head] = np.arctan2(
+                Vcol[sub_cursor_head]
+                * np.abs(np.sin(angles_work[sub_cursor_tail])),
+                np.abs(Vcol[sub_cursor_tail]),
             )
-        angles_work[sub_cursor] = arctan2_val
+
+    else:  # slow path
+        # remaining angles sweep minor arcs
+        for sub_cursor_head in sub_cursors[2:]:
+            # advance the tail cursor if possible
+            if np.abs(Vcol[sub_cursor_head - 1]) > eps_value:
+                sub_cursor_tail = sub_cursor_head - 1
+
+            # compute theta value
+            if np.abs(Vcol[sub_cursor_head]) > eps_value:  # general case
+                if sub_cursor_tail > 0:  # general case
+                    arctan2_val = np.arctan2(
+                        Vcol[sub_cursor_head]
+                        * np.abs(np.sin(angles_work[sub_cursor_tail])),
+                        np.abs(Vcol[sub_cursor_tail]),
+                    )
+                else:  # special case to account for all cosines in first row
+                    arctan2_val = np.arctan2(
+                        Vcol[sub_cursor_head],
+                        np.abs(Vcol[sub_cursor_tail]),
+                    )
+
+            else:  # when head points to a zero, theta == 0
+                arctan2_val = 0.0
+
+            # record
+            angles_work[sub_cursor_head] = arctan2_val
 
     # return work angles
     return angles_work

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5 (2024-01-27)
+
+Revised the implementation of the arctan2 angle solver to account for sparsity. There is now a fast path for density vectors and a slow path for sparse vectors.
+
+Revised floating point comparisons to compare abs value with eps. 
+
+Harmonized the full-dimension size for all unit tests.
+
+
 ## 0.2.4 (2024-01-02)
 
 Docstring and url fixes.

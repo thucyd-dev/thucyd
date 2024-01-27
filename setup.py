@@ -30,7 +30,7 @@ setup(
     name="thucyd",
     url="https://gitlab.com/thucyd-dev/thucyd",
     # key meta
-    version="0.2.4",
+    version="0.2.5",
     license="Apache License 2.0",
     description="""Reference library for advanced eigenanalysis.""",
     long_description=read("README.md"),

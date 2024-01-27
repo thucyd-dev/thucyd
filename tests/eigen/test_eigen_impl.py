@@ -21,7 +21,7 @@ class TestEigenImpl(unittest.TestCase):
     """
 
     def setUp(self):
-        self._full_dim_max = 11  # 21
+        self._full_dim_max = 21  # 11
         self._full_dim_min = 2
         self._precision = 6
         self._rebase = np.power(10, self._precision)
@@ -287,11 +287,24 @@ class TestEigenImpl(unittest.TestCase):
                 )
             )
 
+            # reconstruct `Vcol`
+            angles_matrix = np.zeros((full_dim, full_dim))
+            angles_matrix[0, :] = angles_test
+            V_matrix = impl.generate_oriented_eigenvectors(
+                angles_matrix, kth_eigenvector=1
+            )
+            Vcol_reconstruct = V_matrix[:, 0]
+
             # test element wise
-            with self.subTest(msg=f"dim: {full_dim}"):
+            with self.subTest(msg=f"dim: {full_dim} -- angles"):
                 self.assertSequenceEqual(
                     np.round(self._rebase * angles_test).tolist(),
                     np.round(self._rebase * angles_answer).tolist(),
+                )
+            with self.subTest(msg=f"dim: {full_dim} -- vector"):
+                self.assertSequenceEqual(
+                    np.round(self._rebase * Vcol).tolist(),
+                    np.round(self._rebase * Vcol_reconstruct).tolist(),
                 )
 
     def test_solve_rotation_angles_in_subdimension_via_arctan2_for_irreducible_dimension(
@@ -348,13 +361,13 @@ class TestEigenImpl(unittest.TestCase):
 
         # iter on dimension
         for full_dim in full_dims:
-            # set up Vcol
+            # setup Vcol
             Vcol = np.zeros(full_dim)
             Vcol[0] = 1 / np.sqrt(2)
             Vcol[1] = 1 / np.sqrt(2)
             Vcol[-1] *= -1  # IEEE negative zero
 
-            # set up answer
+            # setup answer
             angles_answer = np.zeros_like(Vcol)
             angles_answer[1] = np.pi / 4
 
@@ -370,6 +383,122 @@ class TestEigenImpl(unittest.TestCase):
                     np.round(self._rebase * angles_test).tolist(),
                     np.round(self._rebase * angles_answer).tolist(),
                 )
+
+    def test_solve_rotation_angles_in_subdimension_via_arctan2_with_interstitial_zeros(
+        self,
+    ):
+        """
+        The modified arctan2 method skip elements in a column vector that are
+        zero, while marking the associated angles with theta = 0. For instance,
+        with
+
+            Vcol -> [a1, a2, 0, a4]
+
+        the method needs to solve the a4 / a2 equation after marking theta_3 = 0.
+
+        To implement this for the general case, two cursors are used to walk down
+        a column vector: there's a front cursor and a back cursor.
+
+                      |  a1  |
+                      |  a2  | <-- back cursor
+            Vcol ->   |  0   |
+                      |  a4  | <-- front cursor
+                      |  a5  |
+
+        Elements that are zero are called defects.
+        """
+
+        def reconstruct_Vcol(full_dim_: int, angles_: np.ndarray) -> np.ndarray:
+            """helper that handles wrapping and unwrapping"""
+            angles_matrix_ = np.zeros((full_dim_, full_dim_))
+            angles_matrix_[0, :] = angles_
+            return impl.generate_oriented_eigenvectors(
+                angles_matrix_, kth_eigenvector=1
+            )[:, 0]
+
+        # setup
+        full_dims = np.arange(3, self._full_dim_max)
+        cursor = 0
+
+        # one defect
+        n_defect = 1
+        for full_dim in full_dims:
+            with self.subTest(msg=f"dim: {full_dim}, defects: {n_defect}"):
+                for i_defect in np.arange(1, full_dim - 1):
+                    Vcol = np.ones(full_dim)
+                    Vcol /= np.sqrt(full_dim - n_defect)
+                    Vcol[0] *= -1
+                    Vcol[i_defect] = 0.0
+
+                    # run-test: call focus fcxn
+                    angles_test = (
+                        impl.solve_rotation_angles_in_subdimension_via_arctan2(
+                            full_dim, cursor, Vcol
+                        )
+                    )
+                    Vcol_reconstruct = reconstruct_Vcol(full_dim, angles_test)
+
+                    # test
+                    self.assertSequenceEqual(
+                        np.round(self._rebase * Vcol).tolist(),
+                        np.round(self._rebase * Vcol_reconstruct).tolist(),
+                    )
+
+        # two defects
+        n_defect = 2
+        for full_dim in full_dims[1:]:
+            with self.subTest(msg=f"dim: {full_dim}, defects: {n_defect}"):
+                for i_defect in np.arange(1, full_dim - 1):
+                    for j_defect in np.arange(i_defect + 1, full_dim - 1):
+                        Vcol = np.ones(full_dim)
+                        Vcol /= np.sqrt(full_dim - n_defect)
+                        Vcol[0] *= -1
+                        Vcol[i_defect] = 0.0
+                        Vcol[j_defect] = 0.0
+
+                        # run-test: call focus fcxn
+                        angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+                            full_dim, cursor, Vcol
+                        )
+                        Vcol_reconstruct = reconstruct_Vcol(
+                            full_dim, angles_test
+                        )
+
+                        # test
+                        self.assertSequenceEqual(
+                            np.round(self._rebase * Vcol).tolist(),
+                            np.round(self._rebase * Vcol_reconstruct).tolist(),
+                        )
+
+        # three defects
+        n_defect = 3
+        for full_dim in full_dims[1:]:
+            with self.subTest(msg=f"dim: {full_dim}, defects: {n_defect}"):
+                for i_defect in np.arange(1, full_dim - 1):
+                    for j_defect in np.arange(i_defect + 1, full_dim - 1):
+                        for k_defect in np.arange(j_defect + 1, full_dim - 1):
+                            Vcol = np.ones(full_dim)
+                            Vcol /= np.sqrt(full_dim - n_defect)
+                            Vcol[0] *= -1
+                            Vcol[i_defect] = 0.0
+                            Vcol[j_defect] = 0.0
+                            Vcol[k_defect] = 0.0
+
+                            # run-test: call focus fcxn
+                            angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+                                full_dim, cursor, Vcol
+                            )
+                            Vcol_reconstruct = reconstruct_Vcol(
+                                full_dim, angles_test
+                            )
+
+                            # test
+                            self.assertSequenceEqual(
+                                np.round(self._rebase * Vcol).tolist(),
+                                np.round(
+                                    self._rebase * Vcol_reconstruct
+                                ).tolist(),
+                            )
 
     def test_solve_rotation_angles_in_subdimension_via_arctan2_over_sequence_of_entry_signs(
         self,
@@ -692,7 +821,7 @@ class TestEigenImpl(unittest.TestCase):
         """
 
         # setup dimensions
-        full_dims = np.arange(2, 11)
+        full_dims = np.arange(2, self._full_dim_max)
 
         # test-setup: iterator on full dimensions
         for full_dim in full_dims:
@@ -731,7 +860,7 @@ class TestEigenImpl(unittest.TestCase):
         """
 
         # setup dimensions
-        full_dims = np.arange(2, 11)
+        full_dims = np.arange(2, self._full_dim_max)
 
         # test-setup: iterator on full dimensions
         for full_dim in full_dims:
@@ -855,7 +984,7 @@ class TestEigenImpl(unittest.TestCase):
         """
 
         # setup dimensions
-        full_dims = np.arange(2, 11)
+        full_dims = np.arange(2, self._full_dim_max)
 
         # test-setup: iterator on full dimensions
         for full_dim in full_dims:
@@ -914,7 +1043,7 @@ class TestEigenImpl(unittest.TestCase):
         """
 
         # setup dimensions
-        full_dims = np.arange(2, 11)
+        full_dims = np.arange(2, self._full_dim_max)
 
         # test-setup: iterator on full dimensions
         for full_dim in full_dims:
