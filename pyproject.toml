@@ -1,7 +1,7 @@
 # thucyd project configuration
 
 [tool.bumpversion]
-current_version = "0.2.5"
+current_version = "0.2.6"
 commit = false
 tag = false
 message = "Version updated from {current_version} to {new_version}"

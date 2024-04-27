@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6 (2024-04-27)
+
+Docstring fixes for correctness and to address problematic hover rendering.
+
+
 ## 0.2.5 (2024-01-27)
 
 Revised the implementation of the arctan2 angle solver to account for sparsity. There is now a fast path for density vectors and a slow path for sparse vectors.

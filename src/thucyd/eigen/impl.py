@@ -9,7 +9,6 @@ can be compared.
 -------------------------------------------------------------------------------
 """
 
-
 import numpy as np
 import warnings
 
@@ -48,9 +47,8 @@ def orient_eigenvectors(
         Eigenvector matrix with columns vectors
     E: np.ndarray
         Eigenvalue vector whose entries are associated to the columns of V
-    method: bool (default: False)
-        Flag to indicate whether the first eigenvector should point within the
-        first orthant of the space.
+    method: str (default: arcsin)
+        Option to invoke arcsin or arctan2 method {arcsin|arctan2}
     orient_to_first_orthant: bool (default: False)
         Flag to indicate whether the first eigenvector should point within the
         first orthant of the space. Only applicable for the `arctan2` method.
@@ -59,19 +57,15 @@ def orient_eigenvectors(
     -------
     Vor: np.ndarray
         Eigenvector matrix cast into an oriented basis, see Note 1.
-
     Eor: np.ndarray
         Eigenvalue vector whose entries are associated to the columns of Vor,
         see Note 2.
-
     sign_flip_vector: np.ndarray
         Vector of signs that was applied to (sorted) `V` such that `Vor` is
         oriented.
-
     theta_matrix: np.ndarray
         upper-triangular matrix of angles embedded in `Vor` with respect to the
         constituent basis in which (sorted) `V` is materialized.
-
     sort_indices: np.ndarray
         Permutation vector such that Vsort = V[:, sort_indices].
 
@@ -130,18 +124,14 @@ def orient_eigenvectors_via_modified_arctan2_method(
     -------
     Vor: np.ndarray
         Eigenvector matrix cast into an oriented basis.
-
     Eor: np.ndarray
         Eigenvalue vector whose entries are associated to the columns of Vor.
-
     sign_flip_vector: np.ndarray
         Vector of signs that was applied to (sorted) `V` such that `Vor` is
         oriented.
-
     theta_matrix: np.ndarray
         upper-trianglar matrix of angles embedded in `Vor` with respect to the
         constituent basis in which (sorted) `V` is matrialized.
-
     sort_indices: np.ndarray
         Permutation vector such that Vsort = V[:, sort_indices].
     """
@@ -206,18 +196,14 @@ def orient_eigenvectors_via_arcsin_method(
     -------
     Vor: np.ndarray
         Eigenvector matrix cast into an oriented basis.
-
     Eor: np.ndarray
         Eigenvalue vector conformant to Vor.
-
     sign_flip_vector: np.ndarray
         Vector of signs that was applied to (sorted) `V` such that `Vor` is
         oriented.
-
     theta_matrix: np.ndarray
         upper-trianglar matrix of angles embedded in `Vor` with respect to the
         constituent basis in which (sorted) `V` is matrialized.
-
     sort_indices: np.ndarray
         Permutation vector such that Vsort = V[:, sort_indices].
     """
