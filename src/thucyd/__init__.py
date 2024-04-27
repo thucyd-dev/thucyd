@@ -7,7 +7,7 @@
 """
 
 # AUTO-GENERATED version
-__version__ = "0.2.6"
+__version__ = "0.2.7"
 
 # load eigen subpackage into thucyd package namespace
 from . import eigen
