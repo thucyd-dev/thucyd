@@ -43,7 +43,7 @@ thucyd/
 ├── .dockerignore
 ├── .gitignore                   # + venv, .venv, .uv-cache
 ├── .gitlab-ci.yml               # uv-based (§7)
-├── CLAUDE.md                    # working rules for coding agents
+├── .claude/CLAUDE.md            # working rules for coding agents; project skills go in .claude/skills/
 ├── docs/development/modernization-plan.md
 ├── conda-forge.recipe/meta.yaml # reference copy of the feedstock recipe (§10)
 ├── src/thucyd/...
