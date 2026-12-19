@@ -267,7 +267,7 @@ To resume:
 
 ### A. Prerequisites
 - [x] Issue #10 opened
-- [x] Branch `feature/issue-10.01` with this plan and `CLAUDE.md`
+- [x] Branch `feature/issue-10.01` with this plan and `.claude/CLAUDE.md`
 - [ ] Author approves the plan and says go
 
 ### B. Setup
