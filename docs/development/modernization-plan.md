@@ -299,12 +299,12 @@ To resume:
 ### E. GitLab
 - [x] `.gitlab-ci.yml` passes `validate_ci_file`
 - [x] Branch pipeline green: lint, pytest 3.12/3.13/3.14, build, secret_detection — [#34](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223483960)
-- [ ] MR opened into `master` with `Closes #10`
-- [ ] MR pipeline green
+- [x] MR opened into `master` with `Closes #10` — [!1](https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/1)
+- [x] MR pipeline green — [#37](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223492569), all 7 jobs including `secret_detection`
 
 ### F. Hand-off
-- [ ] Report to the author, including deviations from this plan
-- [ ] Author approves; merge through the MR
+- [x] Report to the author, including deviations from this plan — in the cloud session, 2026-12-20, and in the MR description
+- [x] Author approves; merge through the MR — the author authorized the merge on 2026-12-20; merged into `master` with `accept_merge_request` (source branch deleted) once this commit's MR pipeline is green
 
 ### Notes
 <!-- deviations, blockers, pipeline URLs, commit SHAs -->
@@ -320,3 +320,5 @@ To resume:
 - **conda-forge recipe (§10).** Host and test pin `python {{ python_min }}` exactly and run takes `python >={{ python_min }}`, as conda-forge's convention requires (§10.4 says `>=` in host). `{% set python_min = "3.12" %}` is the meta.yaml form of the context entry. The build script uses `--no-build-isolation`. `sha256` is still the stale value, to be corrected at release time.
 - **CI details (§7).** `UV_PYTHON` overrides `.python-version` in each matrix job, and `UV_PYTHON_DOWNLOADS=never` keeps each job on the image's interpreter. Coverage is 100% (branch coverage on).
 - **Lock:** numpy 2.5.5, pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.8 (uv 0.11.32).
+- **Secret detection in MR pipelines (`99944e3`).** The first MR pipeline ([#36](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223488615)) skipped `secret_detection`: the template runs it in MR pipelines only with `AST_ENABLE_MR_PIPELINES: "true"`, and the workflow rules run only MR pipelines once an MR is open. The variable is now set globally.
+- **Plan ticked before the merge.** §13 F is ticked on the branch, because nothing is committed to `master` directly; the merge follows this commit.
