@@ -1,20 +1,45 @@
 # thucyd project configuration
 
-[tool.bumpversion]
-current_version = "0.2.7"
-commit = false
-tag = false
-message = "Version updated from {current_version} to {new_version}"
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[[tool.bumpversion.files]]
-filename = "setup.py"
+[project]
+name = "thucyd"
+version = "0.2.7"
+description = "Reference library for advanced eigenanalysis."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Jay Damask", email = "jaydamask@buell-lane-press.co" }]
+requires-python = ">=3.12"
+keywords = ["eigenanalysis"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "numpy",                    # only runtime dependency
+]
 
-[[tool.bumpversion.files]]
-filename = "src/thucyd/__init__.py"
+[project.urls]
+Homepage = "https://gitlab.com/thucyd-dev/thucyd"
+Changelog = "https://gitlab.com/thucyd-dev/thucyd/-/blob/master/CHANGELOG.md"
+Issues = "https://gitlab.com/thucyd-dev/thucyd/-/issues"
 
-[[tool.bumpversion.files]]
-filename = "conda-forge.recipe/meta.yaml"
-
+[dependency-groups]
+dev = [
+    "pytest",                   # test runner; collects the unittest.TestCase classes as-is
+    "pytest-cov",               # coverage reports for CI and MR widgets
+    "ruff",                     # lint + format
+]
 
 [tool.black]
 line-length = 80
@@ -41,9 +66,3 @@ exclude = '''
   | images
 )/
 '''
-
-
-
-# [build-system]
-# requires = ["setuptools>=41.0", "setuptools-scm", "wheel"]
-# build-backend = "setuptools.build_meta"
