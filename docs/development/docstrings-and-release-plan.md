@@ -210,12 +210,12 @@ To resume:
 
 ### C. Release (branch 12.02)
 - [x] 9. version 0.3.0; CHANGELOG
-- [ ] MR into `master` (`Closes #12`), pipeline green, merged
-- [ ] `publish-testpypi` pipeline succeeded
-- [ ] 0.3.0 installed from TestPyPI and verified (§6c)
+- [x] MR into `master` (`Closes #12`), pipeline green, merged
+- [x] `publish-testpypi` pipeline succeeded
+- [x] 0.3.0 installed from TestPyPI and verified (§6c)
 
 ### D. Hand-off
-- [ ] Final report: what changed, decisions made, anything left for the author, and the follow-ups below
+- [x] Final report: what changed, decisions made, anything left for the author, and the follow-ups below
 
 ### Notes
 <!-- decisions, type-checker leftovers, pipeline URLs, TestPyPI URL, commit SHAs -->
@@ -240,3 +240,17 @@ To resume:
   Iterating with `range(full_dim)` would clear 1–2, and `from . import impl` would clear 3.
 - MR !5 (https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/5): MR pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3224981802 green (lint, pytest 3.12/3.13/3.14 and 3.15, build, secret detection); merged as 9dd1e03 with a merge commit, and the source branch was deleted. Commits on 12.01: 6cd7bb6, 404b1db, 1a31c56, 8b35789, 0ef2e96, 4ccde1b, 5fedd1a.
 - 0.3.0: `uv version --bump minor` also updated the `thucyd` entry in `uv.lock`. The CHANGELOG heading carries today's date (2026-12-20). The recipe's `sha256` still belongs to 0.2.7 until the PyPI release.
+- MR !6 (https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/6): MR pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3224990358 green; merged as 2fe3ff5 with a merge commit, and the source branch was deleted. Release commit: e7922af. Issue #12 closed on the merge.
+- Publish: pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3224997259 (API, `master` at 2fe3ff5, `PUBLISH=testpypi`) succeeded; job `publish-testpypi` https://gitlab.com/thucyd-dev/thucyd/-/jobs/19160276089 uploaded `thucyd-0.3.0-py3-none-any.whl` and `thucyd-0.3.0.tar.gz` with trusted publishing. TestPyPI: https://test.pypi.org/project/thucyd/0.3.0/
+- §6c verification: in a clean venv, 0.3.0 installed from TestPyPI (with numpy 2.5.5 from PyPI); `thucyd.__version__` is `0.3.0`, `inspect.getdoc(thucyd.eigen.orient_eigenvectors)` shows the new docstring, and `thucyd/py.typed` is installed. Two things the §6c command needed:
+  1. The session's network allowed test.pypi.org but not `test-files.pythonhosted.org`, where TestPyPI serves the files; that host was added to the cloud environment's allowlist, through its approval prompt.
+  2. With uv, `--extra-index-url` is searched before `--index-url`, and by default uv takes a package only from the first index that has it. pypi.org has `thucyd` but not 0.3.0, so the command as written fails; it needs `--index-strategy unsafe-best-match`.
+- Hand-off: checklist ticks and these Notes merged through `feature/issue-12.03`; CLAUDE.md "Active work" no longer points at this plan as in progress.
+
+### Follow-ups for the author
+
+1. **Tag** the release: `v0.3.0` on 2fe3ff5 (the connector can't create tags).
+2. **Real PyPI release:** add a `pypi` trusted publisher on pypi.org (GitLab, `thucyd-dev/thucyd`, `.gitlab-ci.yml`, environment `pypi`), then copy `publish-testpypi` to a `publish-pypi` job with `environment: pypi`, ID token `PYPI_ID_TOKEN` (aud `pypi`, the name uv looks for), the rule `$PUBLISH == "pypi"`, and no `--publish-url`.
+3. **conda-forge:** after the PyPI upload, set `sha256` in `conda-forge.recipe/meta.yaml` to the 0.3.0 sdist's hash.
+4. **mypy leftovers** (Notes above): iterate `range(full_dim)` instead of `np.arange` in the two loops, and use `from . import impl` in `thucyd/eigen/__init__.py`. Both change code, so they were out of scope here.
+5. **Plan template:** the §6c install command needs `--index-strategy unsafe-best-match` under uv.
