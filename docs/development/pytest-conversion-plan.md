@@ -134,7 +134,7 @@ To resume:
 - [x] 5. raises / warns idioms (combined with 3)
 - [x] 6. vacuous assertion and typo fixes
 - [x] 7. remove tests/__init__.py files
-- [ ] 8. ruff PT rules and ignores
+- [x] 8. ruff PT rules and ignores
 - [ ] 9. CHANGELOG and CLAUDE.md
 
 ### D. Verification (§7)

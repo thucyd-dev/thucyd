@@ -36,7 +36,7 @@ Issues = "https://gitlab.com/thucyd-dev/thucyd/-/issues"
 
 [dependency-groups]
 dev = [
-    "pytest",                   # test runner; collects the unittest.TestCase classes as-is
+    "pytest",                   # test runner
     "pytest-cov",               # coverage reports for CI and MR widgets
     "ruff",                     # lint + format
 ]
@@ -53,16 +53,17 @@ select = [
     "B",                         # bugbear
     "UP",                        # pyupgrade to the 3.12 floor
     "NPY",                       # numpy deprecations
+    "PT",                        # pytest style
 ]
 
 [tool.ruff.lint.per-file-ignores]
 # The library code is unchanged in issue #10. The FutureWarning in
 # impl.py keeps its released stacklevel until the 1.0.0 changes.
 "src/thucyd/eigen/impl.py" = ["B028"]
-# Tests keep their long subtest messages, their seeded legacy np.random
-# inputs (changing the generator changes the test data) and their
-# assertRaises(Exception) checks.
-"tests/**" = ["E501", "NPY002", "B017"]
+# Tests keep their long names and docstring lines, which ruff format
+# cannot wrap (E501), and their seeded legacy np.random inputs, since
+# changing the generator changes the test data (NPY002).
+"tests/**" = ["E501", "NPY002"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
