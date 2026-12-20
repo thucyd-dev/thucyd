@@ -147,7 +147,7 @@ To resume:
 ### E. GitLab
 - [x] Branch pipeline green
 - [x] MR opened into `master` with `Closes #11`
-- [ ] MR pipeline green
+- [x] MR pipeline green
 - [ ] Merged with a merge commit; source branch deleted; #11 closed
 
 ### F. Hand-off
@@ -207,6 +207,6 @@ To resume:
 6. The stale `pytest` comment in `pyproject.toml` ("collects the unittest.TestCase classes as-is") is now just "test runner".
 7. The CLAUDE.md "Active work" section is left pointing at this plan, as was done for issue #10.
 
-**Pipelines.** Branch pipeline #51 (`e788b62`), all jobs green including `pytest-3.15`: https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223816369. MR: https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/3.
+**Pipelines.** Branch pipeline #51 (`e788b62`), all jobs green including `pytest-3.15`: https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223816369. MR: https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/3. MR pipeline #53 (`e2d8adf`), all jobs green: https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223819007. The merge, branch deletion and hand-off happen after this commit, so their items cannot be ticked on this branch; the final report records them.
 
 **Commits:** `b542056` baseline · `1f3a1c9` functions/asserts/raises-warns · `0fc7093` parametrize · `c8cf28c` fixes · `30caefd` remove `__init__.py` · `4688057` ruff PT · `fdadac6` CHANGELOG/CLAUDE.md.
