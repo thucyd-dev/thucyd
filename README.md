@@ -15,7 +15,7 @@
 
 `thucyd` (thoo'-sid) delivers a reference implementation of advanced eigenanalysis tools. When more performant libraries are created (elsewhere) then they can use this version as a golden source. 
 
-See [A consistently oriented basis for eigenanalysis](https://link.springer.com/article/10.1007/s41060-020-00227-z) (2020) in the _International Journal of Data Science and Analytics_ and [A Consistently Oriented Basis for Eigenanalysis: Improved Directional Statistics](https://arxiv.org/abs/2402.08139) (2024) in _arXiv_ for details of the functions provided in `thucyd`.
+See [A consistently oriented basis for eigenanalysis](https://link.springer.com/article/10.1007/s41060-020-00227-z) (2020) in the _International Journal of Data Science and Analytics_ and [A consistently oriented basis for eigenanalysis: improved directional statistics](https://link.springer.com/article/10.1007/s41060-024-00570-5) (2024), also in the _International Journal of Data Science and Analytics_ (preprint [arXiv:2402.08139](https://arxiv.org/abs/2402.08139)), for details of the functions provided in `thucyd`.
 
 
 ## Package Installation
@@ -36,6 +36,7 @@ Once installed, the package is importable to Python:
 
 ```python
 >>> import thucyd
+
 ```
 
 A quick example call to the `eigen` subpackage would be
@@ -51,6 +52,7 @@ array([[1., 0., 0.],
        [0., 0., 1.]])
 >>> signs
 array([ 1., -1.,  1.])
+
 ```
 
 

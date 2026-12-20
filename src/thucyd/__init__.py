@@ -1,9 +1,15 @@
-"""
--------------------------------------------------------------------------------
+"""Reference library for advanced eigenanalysis.
 
-`thucyd` package top-level import
+`thucyd` is a reference implementation of the consistently oriented
+eigenbasis described in Damask (2020) and Damask (2024). Faster
+implementations elsewhere can use it as a golden source.
 
--------------------------------------------------------------------------------
+The public entry points live in the `thucyd.eigen` subpackage:
+
+- `thucyd.eigen.orient_eigenvectors` orients an eigenvector matrix to within
+  a rotation of the identity and returns the embedded rotation angles.
+- `thucyd.eigen.generate_oriented_eigenvectors` rebuilds the oriented
+  eigenvector matrix, or one of its constituent rotations, from those angles.
 """
 
 from importlib.metadata import version

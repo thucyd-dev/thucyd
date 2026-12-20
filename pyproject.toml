@@ -54,7 +54,11 @@ select = [
     "UP",                        # pyupgrade to the 3.12 floor
     "NPY",                       # numpy deprecations
     "PT",                        # pytest style
+    "D",                         # pydocstyle, numpy convention below
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
 # The library code is unchanged in issue #10. The FutureWarning in
@@ -62,9 +66,11 @@ select = [
 "src/thucyd/eigen/impl.py" = ["B028"]
 # Tests keep their long names and docstring lines, which ruff format
 # cannot wrap (E501), and their seeded legacy np.random inputs, since
-# changing the generator changes the test data (NPY002).
-"tests/**" = ["E501", "NPY002"]
+# changing the generator changes the test data (NPY002). Test functions
+# need no docstrings (D).
+"tests/**" = ["E501", "NPY002", "D"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "--import-mode=importlib"
+# doctests run from the docstrings in src and the README example
+testpaths = ["tests", "src", "README.md"]
+addopts = "--import-mode=importlib --doctest-modules --doctest-glob=README.md"
