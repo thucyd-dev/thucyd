@@ -179,7 +179,6 @@ def orient_eigenvectors(
     array([[ 0.    , -2.2143],
            [ 0.    ,  0.    ]])
     """
-
     # handle E to ensure that it is a vector
     Evec, is_vector = handle_eigenvalue_input(E)
     if not is_vector:
@@ -257,7 +256,6 @@ def orient_eigenvectors_via_modified_arctan2_method(
     generate_oriented_eigenvectors : Rebuild `Vor` from `theta_matrix`.
     solve_rotation_angles_in_subdimension_via_arctan2 : Angle solver.
     """
-
     # To begin, sort (V, E) by descending absolute-value of eigenvalues in E.
     Vsort, Esort, sort_indices = sort_eigenvectors(V, E)
 
@@ -355,7 +353,6 @@ def orient_eigenvectors_via_arcsin_method(
     the first angle of each row, computed with ``arctan2``, falls in
     [-pi/2, pi/2] like the others.
     """
-
     # To begin, sort (V, E) by descending absolute-value of eigenvalues in E.
     Vsort, Esort, sort_indices = sort_eigenvectors(V, E)
 
@@ -456,7 +453,6 @@ def reduce_dimension_by_one(
     is the original matrix of eigenvectors. Reorienting this last signed
     value requires a reflection, which is handled by the caller.
     """
-
     # irreducible subspace
     if cursor == full_dim - 1:
         angles_col: NDArray[np.floating] = np.zeros(full_dim)
@@ -548,7 +544,6 @@ def solve_rotation_angles_in_subdimension_via_arctan2(
     >>> solve_rotation_angles_in_subdimension_via_arctan2(3, 0, Vcol)
     array([0.    , 0.9273, 0.    ])
     """
-
     # irreducible subspace
     if cursor == full_dim - 1:
         return np.zeros(full_dim)
@@ -657,7 +652,6 @@ def solve_rotation_angles_in_subdimension_via_arcsin(
     The arcsin recursion equations are implemented because they have better
     edge-case properties than the arctan recursion.
     """
-
     # create scan array of sub-cursors as they range [cursor + 1: full-dim)
     sub_cursors = np.arange(cursor + 1, full_dim)
 
@@ -715,7 +709,6 @@ def construct_subspace_rotation_matrix(
               ^              ^
           theta_2,3     theta_2,4               R
     """
-
     # initialize R
     R = np.eye(full_dim)
 
@@ -784,7 +777,6 @@ def make_givens_rotation_matrix_in_subspace(
            [ 0.,  1.,  0.],
            [ 1.,  0.,  0.]])
     """
-
     # eval trig
     c = np.cos(theta)
     s = np.sin(theta)
@@ -842,7 +834,6 @@ def sort_eigenvectors(
     >>> sort_indices
     array([1, 2, 0])
     """
-
     # special case when all eigenvalues are equal
     if np.all(np.isclose(E, E[0] * np.ones_like(E), atol=atol)):
         sort_indices = np.arange(E.shape[0])
@@ -886,7 +877,6 @@ def handle_eigenvalue_input(E: NDArray[Any]) -> tuple[NDArray[Any], bool]:
     >>> is_vector
     False
     """
-
     # compress a matrix to a vector, else return a vector
     return (E, True) if E.ndim == 1 else (np.diag(E), False)
 
@@ -1009,7 +999,6 @@ def generate_oriented_eigenvectors(
     >>> bool(np.allclose(R, Vor))
     True
     """
-
     # initialize
     full_dim = angles_matrix.shape[0]
 
