@@ -276,29 +276,29 @@ To resume:
 - [ ] Docker daemon usable (`docker info`); if not, check 5 is done on another machine
 
 ### C. Commits (§12)
-- [ ] 1. pyproject to PEP 621 + hatchling; drop setup.py, MANIFEST.in
-- [ ] 2. single-source version
-- [ ] 3. tests import installed package; pytest config
-- [ ] 4. uv.lock, .python-version, make-venv, .envrc, gitignore
-- [ ] 5. ruff config; remove black config
-- [ ] 6. ruff format
-- [ ] 7. ruff check autofixes
-- [ ] 8. Dockerfile + dockerignore
-- [ ] 9. CI on uv images
-- [ ] 10. conda-forge recipe
-- [ ] 11. README badges; CHANGELOG
-- [ ] `.git-blame-ignore-revs` added, if commit 6 or 7 is large
+- [x] 1. pyproject to PEP 621 + hatchling; drop setup.py, MANIFEST.in — `1513d27`
+- [x] 2. single-source version — `65742a6`
+- [x] 3. tests import installed package; pytest config — `3df9d67`
+- [x] 4. uv.lock, .python-version, make-venv, .envrc, gitignore — `dd4021c`
+- [x] 5. ruff config; remove black config — `7112b1a`
+- [x] 6. ruff format — no commit: `ruff format` changed nothing
+- [x] 7. ruff check autofixes — `1d7771e`
+- [x] 8. Dockerfile + dockerignore — `2d876ac`
+- [x] 9. CI on uv images — `02b2f73`
+- [x] 10. conda-forge recipe — `5ad2ede`
+- [x] 11. README badges; CHANGELOG — `b74c297`
+- [x] `.git-blame-ignore-revs` added, if commit 6 or 7 is large — not needed: no commit 6, and commit 7 is small (2 files, ~20 lines)
 
 ### D. Verification (§12)
-- [ ] 1. `make-venv` builds the venv; `venv` symlink resolves
-- [ ] 2. pytest passes on 3.12
-- [ ] 3. `ruff check` + `ruff format --check` clean
-- [ ] 4. `uv build` succeeds; wheel imports in a clean env
-- [ ] 5. `docker build` succeeds; pytest passes in the container
+- [x] 1. `make-venv` builds the venv; `venv` symlink resolves
+- [x] 2. pytest passes on 3.12 (21 passed, 1119 subtests)
+- [x] 3. `ruff check` + `ruff format --check` clean
+- [x] 4. `uv build` succeeds; wheel imports in a clean env
+- [ ] 5. `docker build` succeeds; pytest passes in the container — skipped, no Docker daemon in the cloud session
 
 ### E. GitLab
-- [ ] `.gitlab-ci.yml` passes `validate_ci_file`
-- [ ] Branch pipeline green: lint, pytest 3.12/3.13/3.14, build, secret_detection
+- [x] `.gitlab-ci.yml` passes `validate_ci_file`
+- [x] Branch pipeline green: lint, pytest 3.12/3.13/3.14, build, secret_detection — [#34](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223483960)
 - [ ] MR opened into `master` with `Closes #10`
 - [ ] MR pipeline green
 
@@ -311,3 +311,12 @@ To resume:
 
 - **Cloud session, 2026-12-20.** Commits are made with the GitLab connector (`add_commit`); the local checkout is reset to `origin/feature/issue-10.01` after each.
 - **Docker:** the daemon is not usable in the cloud session (`docker info` fails). Check D.5 is skipped here and left for a local machine.
+- **Commits 2–8 have red pipelines (expected).** Until commit 9 the branch still ran the old conda CI, which runs the tests from the source tree without installing thucyd. From commit 2 on, `importlib.metadata.version("thucyd")` raises `PackageNotFoundError` there. Pipelines #26–#31 fail for that reason only; the new CI is green from commit 9 on ([#32](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223480329), [#33](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223483408), [#34](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223483960)).
+- **Commit 1 also drops `[tool.bumpversion]`.** It pointed at `setup.py`, which commit 1 deletes; `uv version` replaces it.
+- **Commit 6 (ruff format) is absent.** `ruff format` at 80 columns changed nothing, and the connector cannot make an empty commit.
+- **Ruff per-file ignores (§6).** After the autofixes, 32 findings remained that would mean changing library behaviour or test data, so they are ignored by file instead, each with a comment in `pyproject.toml`: `B028` (FutureWarning without `stacklevel`) in `impl.py`; `E501`, `NPY002` (seeded legacy `np.random`) and `B017` (`assertRaises(Exception)`) in `tests/`. Revisit with the 1.0.0 changes.
+- **Images: `trixie-slim`, not `bookworm-slim` (§7, §8).** uv no longer publishes `bookworm-slim` images for the pinned 0.11.32; CI and the `Dockerfile` use `ghcr.io/astral-sh/uv:0.11.32-python3.X-trixie-slim`.
+- **Python 3.15 (§7).** NumPy 2.5.5 ships cp315 wheels, so `pytest-3.15` runs as `allow_failure`. There is no uv 3.15 image yet, so it runs a uv-managed 3.15 on the 3.14 image. It passes.
+- **conda-forge recipe (§10).** Host and test pin `python {{ python_min }}` exactly and run takes `python >={{ python_min }}`, as conda-forge's convention requires (§10.4 says `>=` in host). `{% set python_min = "3.12" %}` is the meta.yaml form of the context entry. The build script uses `--no-build-isolation`. `sha256` is still the stale value, to be corrected at release time.
+- **CI details (§7).** `UV_PYTHON` overrides `.python-version` in each matrix job, and `UV_PYTHON_DOWNLOADS=never` keeps each job on the image's interpreter. Coverage is 100% (branch coverage on).
+- **Lock:** numpy 2.5.5, pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.8 (uv 0.11.32).
