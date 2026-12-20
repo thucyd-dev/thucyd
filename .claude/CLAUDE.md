@@ -23,6 +23,10 @@ Resume from the first unticked item in §8 of the plan.
   Versions come from `uv lock`; a constraint is added only when the code needs it, with a
   comment saying why.
 - Lint and format: ruff, line length 80.
+- Tests are native pytest: module-level `test_*` functions, plain asserts,
+  `@pytest.mark.parametrize` with readable ids (`dim=5`) instead of loops, `pytest.raises` /
+  `pytest.warns`. No `unittest`. Arrays compare with `np.testing`; seeded inputs use the legacy
+  `np.random.seed` so the test data stays fixed.
 - Executable scripts have no file extension (`scripts/make-venv`). The shebang identifies the
   language.
 - The dev venv lives outside the repo at `~/venvs/venv-thucyd`, symlinked in as `venv`. All

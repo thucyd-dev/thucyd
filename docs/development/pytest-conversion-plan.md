@@ -135,7 +135,7 @@ To resume:
 - [x] 6. vacuous assertion and typo fixes
 - [x] 7. remove tests/__init__.py files
 - [x] 8. ruff PT rules and ignores
-- [ ] 9. CHANGELOG and CLAUDE.md
+- [x] 9. CHANGELOG and CLAUDE.md
 
 ### D. Verification (§7)
 - [ ] 1. pytest passes on 3.12
