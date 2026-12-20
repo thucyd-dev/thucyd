@@ -14,6 +14,12 @@ Packaging, dev environment, lint and CI modernization (issue #10). The library c
 - A `Dockerfile` reproduces the CI environment.
 - The conda-forge reference recipe uses hatchling and `python_min`.
 
+Tests converted from unittest to native pytest (issue #11). The library code is unchanged.
+
+- Tests are module-level functions with plain asserts; `subTest` loops are `@pytest.mark.parametrize` cases.
+- A vacuous sort assertion now checks the order, and a test-name typo is fixed.
+- ruff checks pytest style (`PT`).
+
 
 ## 0.2.7 (2024-04-27)
 

@@ -5,9 +5,9 @@ conda-forge (secondary). See the two papers cited in the README for the theory.
 
 ## Active work
 
-Issue #10 modernizes packaging, the dev environment, lint and CI. The plan and its progress
-checklist are in `docs/development/modernization-plan.md` on branch `feature/issue-10.01`.
-Resume from the first unticked item in §13 of the plan.
+Issue #11 converts the tests from unittest to native pytest. The plan and its progress
+checklist are in `docs/development/pytest-conversion-plan.md` on branch `feature/issue-11.01`.
+Resume from the first unticked item in §8 of the plan.
 
 ## Package Structure
 
@@ -23,6 +23,10 @@ Resume from the first unticked item in §13 of the plan.
   Versions come from `uv lock`; a constraint is added only when the code needs it, with a
   comment saying why.
 - Lint and format: ruff, line length 80.
+- Tests are native pytest: module-level `test_*` functions, plain asserts,
+  `@pytest.mark.parametrize` with readable ids (`dim=5`) instead of loops, `pytest.raises` /
+  `pytest.warns`. No `unittest`. Arrays compare with `np.testing`; seeded inputs use the legacy
+  `np.random.seed` so the test data stays fixed.
 - Executable scripts have no file extension (`scripts/make-venv`). The shebang identifies the
   language.
 - The dev venv lives outside the repo at `~/venvs/venv-thucyd`, symlinked in as `venv`. All
