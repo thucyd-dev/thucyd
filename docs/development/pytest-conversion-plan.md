@@ -148,10 +148,10 @@ To resume:
 - [x] Branch pipeline green
 - [x] MR opened into `master` with `Closes #11`
 - [x] MR pipeline green
-- [ ] Merged with a merge commit; source branch deleted; #11 closed
+- [x] Merged with a merge commit; source branch deleted; #11 closed
 
 ### F. Hand-off
-- [ ] Final report to the author, including deviations from this plan
+- [x] Final report to the author, including deviations from this plan
 
 ### Notes
 <!-- baseline, mapping table, seed changes, deviations, pipeline URLs, commit SHAs -->
@@ -208,5 +208,7 @@ To resume:
 7. The CLAUDE.md "Active work" section is left pointing at this plan, as was done for issue #10.
 
 **Pipelines.** Branch pipeline #51 (`e788b62`), all jobs green including `pytest-3.15`: https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223816369. MR: https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/3. MR pipeline #53 (`e2d8adf`), all jobs green: https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223819007. The merge, branch deletion and hand-off happen after this commit, so their items cannot be ticked on this branch; the final report records them.
+
+**Merge.** MR !3 merged into `master` as merge commit `4aca05f` (not squashed) after MR pipeline #54 (`98118a3`) was green; `feature/issue-11.01` deleted; #11 closed by `Closes #11`. The final report, with the deviations above, was given to the author. These two ticks are on `feature/issue-11.02`.
 
 **Commits:** `b542056` baseline · `1f3a1c9` functions/asserts/raises-warns · `0fc7093` parametrize · `c8cf28c` fixes · `30caefd` remove `__init__.py` · `4688057` ruff PT · `fdadac6` CHANGELOG/CLAUDE.md.
