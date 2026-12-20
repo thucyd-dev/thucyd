@@ -129,9 +129,9 @@ To resume:
 - [x] 2. Baseline recorded under Notes
 
 ### C. Commits (§6)
-- [ ] 3. module functions, constants, plain asserts
+- [x] 3. module functions, constants, plain asserts
 - [ ] 4. parametrize
-- [ ] 5. raises / warns idioms
+- [x] 5. raises / warns idioms (combined with 3)
 - [ ] 6. vacuous assertion and typo fixes
 - [ ] 7. remove tests/__init__.py files
 - [ ] 8. ruff PT rules and ignores
