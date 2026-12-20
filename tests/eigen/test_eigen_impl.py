@@ -6,6 +6,7 @@ Unit tests for the .impl module of thucyd.eigen.
 -------------------------------------------------------------------------------
 """
 
+import itertools
 import warnings
 
 import numpy as np
@@ -21,96 +22,107 @@ PRECISION = 6
 REBASE = np.power(10, PRECISION)
 
 
-def test_hangle_eigenvalue_input_cases():
+def _dim_id(dim) -> str:
+    return f"dim={dim}"
+
+
+def parametrize_full_dim(lo: int = FULL_DIM_MIN, hi: int = FULL_DIM_MAX):
+    """parametrize a test over `full_dim` in range(lo, hi)"""
+    return pytest.mark.parametrize("full_dim", range(lo, hi), ids=_dim_id)
+
+
+@pytest.fixture
+def mock_eigenvectors(full_dim: int) -> np.ndarray:
+    """a mock orthonormal eigenvector matrix in `full_dim` dimensions"""
+    A = np.eye(full_dim)
+    A[:, 0] = 1.0 / np.sqrt(full_dim)
+    V, _ = np.linalg.qr(A)
+    return V
+
+
+@pytest.mark.parametrize(
+    ("E", "expect_vector"),
+    [
+        pytest.param(np.ones(7), True, id="vector"),
+        pytest.param(np.diag(np.arange(7)), False, id="matrix"),
+    ],
+)
+def test_hangle_eigenvalue_input_cases(E, expect_vector):
     """
     Tests that a vector is returned regardless of whether a vector
     or matrix is passed.
     """
 
-    # vector case
-    E_vec = np.ones(7)
-    E_vec_handled, is_vector = impl.handle_eigenvalue_input(E_vec)
+    E_handled, is_vector = impl.handle_eigenvalue_input(E)
 
-    assert E_vec_handled.ndim == 1
-    assert is_vector
-
-    # matrix case
-    E_mtx = np.diag(np.arange(7))
-    E_mtx_handled, is_vector = impl.handle_eigenvalue_input(E_mtx)
-
-    assert E_mtx_handled.ndim == 1
-    assert not is_vector
+    assert E_handled.ndim == 1
+    assert is_vector == expect_vector
 
 
-def test_sort_eigenvectors_are_descending_for_nonequal_eigenvalues():
+# Only dimension 2 is checked: the original loop ran over `dims[:1]`.
+@pytest.mark.parametrize("dim", [2], ids=_dim_id)
+def test_sort_eigenvectors_are_descending_for_nonequal_eigenvalues(dim):
     """
     Confirm that `sort_eigenvectors` correctly sorts given an input of
     randomly ordered and signed eigenvalues.
     """
 
-    # setup dimensions
-    dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
-
-    # set seed
+    # set seed (a single case, so the original stream is unchanged)
     np.random.seed(1)
 
-    # iter through dimensions
-    for dim in dims[:1]:
-        # setup V, E
-        #   V = [[0, 1, 2, 3, ...
-        #        [0, 1, 2, 3, ...
-        cols = np.arange(dim)
-        V = np.repeat(cols[np.newaxis, :], dim, axis=0)
+    # setup V, E
+    #   V = [[0, 1, 2, 3, ...
+    #        [0, 1, 2, 3, ...
+    cols = np.arange(dim)
+    V = np.repeat(cols[np.newaxis, :], dim, axis=0)
 
-        # E with random (albeit reproducible) signed values
-        E = np.random.uniform(-10, 10, dim)
+    # E with random (albeit reproducible) signed values
+    E = np.random.uniform(-10, 10, dim)
 
-        # call
-        Vsort, Esort, sort_indices = impl.sort_eigenvectors(V, E)
+    # call
+    Vsort, Esort, sort_indices = impl.sort_eigenvectors(V, E)
 
-        # validate sort is descending on abs(E)
-        e_abs = np.fabs(Esort)
-        assert np.all(np.array(e_abs[i] >= e_abs[i + 1] for i in range(dim)))
+    # validate sort is descending on abs(E)
+    e_abs = np.fabs(Esort)
+    assert np.all(np.array(e_abs[i] >= e_abs[i + 1] for i in range(dim)))
 
-        # validate sort vector is as expected
-        answer = np.argsort(np.fabs(E))[::-1]
-        np.testing.assert_array_equal(sort_indices, answer)
+    # validate sort vector is as expected
+    answer = np.argsort(np.fabs(E))[::-1]
+    np.testing.assert_array_equal(sort_indices, answer)
 
-        # validate Esort is sorted
-        answer = E[sort_indices]
-        np.testing.assert_array_equal(
-            np.round(REBASE * Esort), np.round(REBASE * answer)
-        )
+    # validate Esort is sorted
+    answer = E[sort_indices]
+    np.testing.assert_array_equal(
+        np.round(REBASE * Esort), np.round(REBASE * answer)
+    )
 
 
-def test_sort_eigenvectors_are_unalterned_for_equal_eigenvalues():
+@pytest.mark.parametrize("dim", range(FULL_DIM_MIN, FULL_DIM_MAX), ids=_dim_id)
+def test_sort_eigenvectors_are_unalterned_for_equal_eigenvalues(dim):
     """
     Confirm that `sort_eigenvectors` does not change the order of
     eigenvalues when the eigenvalues are all equal.
     """
 
-    # setup dimensions
-    dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
+    SEED = 1
     amplitude = 1e-8
 
-    # set seed
-    np.random.seed(1)
+    # set seed per case so that each case is independent
+    np.random.seed(SEED + dim)
 
-    # iter through dimensions
-    for dim in dims:
-        # setup V, E
-        #   V = [[0, 1, 2, 3, ...
-        #        [0, 1, 2, 3, ...
-        cols = np.arange(dim)
-        V = np.repeat(cols[np.newaxis, :], dim, axis=0)
+    # setup V, E
+    #   V = [[0, 1, 2, 3, ...
+    #        [0, 1, 2, 3, ...
+    cols = np.arange(dim)
+    V = np.repeat(cols[np.newaxis, :], dim, axis=0)
 
-        E = amplitude * np.random.normal(0, 1, size=dim)
+    E = amplitude * np.random.normal(0, 1, size=dim)
 
-        # call
-        Vsort, Esort, sort_indices = impl.sort_eigenvectors(V, E)
+    # call
+    Vsort, Esort, sort_indices = impl.sort_eigenvectors(V, E)
 
-        # validate that sort indices are unchanged
-        np.testing.assert_array_equal(sort_indices, np.arange(dim))
+    # validate that sort indices are unchanged
+    np.testing.assert_array_equal(sort_indices, np.arange(dim))
 
 
 def test_make_givens_rotation_matrix_in_subspace_across_cursors():
@@ -148,7 +160,8 @@ def test_make_givens_rotation_matrix_in_subspace_across_cursors():
             assert det == pytest.approx(1.0, abs=1e-7)
 
 
-def test_construct_subspace_rotation_matrix_matches_sweep_expectation():
+@parametrize_full_dim()
+def test_construct_subspace_rotation_matrix_matches_sweep_expectation(full_dim):
     """
     Tests the basis.construct_subspace_rotation_matrix function for the
     case where Givens rotation angles sweep from (-90: 90) deg uniformly
@@ -172,64 +185,65 @@ def test_construct_subspace_rotation_matrix_matches_sweep_expectation():
         ...
     """
 
-    # setup dimensions
-    full_dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
-
-    # test-setup: iterate on full dimensions
-    for full_dim in full_dims:
-        # setup cursor array
-        cursors = np.arange(full_dim)
-
-        # test-setup: iterate on cursors
-        for cursor in cursors:
-            # setup sub-cursors array
-            sub_cursors = np.arange(cursor + 1, full_dim)
-
-            # setup test angles as vector in full-dim
-            angles_test = np.zeros(full_dim)
-            num_angles = angles_test[cursor + 1 :].shape[0]
-
-            # uniformly distribute angles on (-90, 90) centered at zero
-            def angles_gen(n):
-                if n > 0:
-                    return (
-                        np.array([x for x in (np.pi / n) * np.arange(n)])
-                        - np.pi / 2.0 * (n - 1) / n
-                    )
-                else:
-                    return np.array([])
-
-            angles_test[cursor + 1 :] = angles_gen(num_angles)
-
-            R_test = np.eye(full_dim)
-
-            # test-setup: calculate R explicitly
-            for sub_cursor in sub_cursors[::-1]:
-                # noinspection PyUnresolvedReferences
-                R_test = impl.make_givens_rotation_matrix_in_subspace(
-                    full_dim, cursor, sub_cursor, angles_test[sub_cursor]
-                ).dot(R_test)
-
-            # run-test: make call to focus function
-            R_response = impl.construct_subspace_rotation_matrix(
-                full_dim, cursor, angles_test
+    # uniformly distribute angles on (-90, 90) centered at zero
+    def angles_gen(n):
+        if n > 0:
+            return (
+                np.array([x for x in (np.pi / n) * np.arange(n)])
+                - np.pi / 2.0 * (n - 1) / n
             )
+        else:
+            return np.array([])
 
-            # test element wise
-            np.testing.assert_array_equal(
-                np.round(REBASE * R_response), np.round(REBASE * R_test)
-            )
+    # setup cursor array
+    cursors = np.arange(full_dim)
 
-            # test against identity
-            I_from_RR = R_response.T.dot(R_test)
+    # test-setup: iterate on cursors
+    for cursor in cursors:
+        # setup sub-cursors array
+        sub_cursors = np.arange(cursor + 1, full_dim)
 
-            np.testing.assert_array_equal(
-                np.round(REBASE * I_from_RR),
-                np.round(REBASE * np.eye(full_dim)),
-            )
+        # setup test angles as vector in full-dim
+        angles_test = np.zeros(full_dim)
+        num_angles = angles_test[cursor + 1 :].shape[0]
+
+        angles_test[cursor + 1 :] = angles_gen(num_angles)
+
+        R_test = np.eye(full_dim)
+
+        # test-setup: calculate R explicitly
+        for sub_cursor in sub_cursors[::-1]:
+            # noinspection PyUnresolvedReferences
+            R_test = impl.make_givens_rotation_matrix_in_subspace(
+                full_dim, cursor, sub_cursor, angles_test[sub_cursor]
+            ).dot(R_test)
+
+        # run-test: make call to focus function
+        R_response = impl.construct_subspace_rotation_matrix(
+            full_dim, cursor, angles_test
+        )
+
+        # test element wise
+        np.testing.assert_array_equal(
+            np.round(REBASE * R_response),
+            np.round(REBASE * R_test),
+            err_msg=f"element wise, sdim {full_dim - cursor + 1}",
+        )
+
+        # test against identity
+        I_from_RR = R_response.T.dot(R_test)
+
+        np.testing.assert_array_equal(
+            np.round(REBASE * I_from_RR),
+            np.round(REBASE * np.eye(full_dim)),
+            err_msg=f"R'R == identity, sdim {full_dim - cursor + 1}",
+        )
 
 
-def test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_eq_inv_sqrt_n():
+@parametrize_full_dim()
+def test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_eq_inv_sqrt_n(
+    full_dim,
+):
     """
     Test `solve_rotation_angles_in_subdimension_via_arctan2` for correct angles when
     all elements of `Vcol` are set to 1 / sqrt(full-dim), for a range of
@@ -237,84 +251,77 @@ def test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_eq_inv_sqrt_
     """
 
     # setup
-    full_dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
     cursor = 0
 
-    # iter on dimension
-    for full_dim in full_dims:
-        # setup Vcol
-        Vcol = np.ones(full_dim)
-        Vcol /= np.linalg.norm(Vcol)
+    # setup Vcol
+    Vcol = np.ones(full_dim)
+    Vcol /= np.linalg.norm(Vcol)
 
-        # use the arcsin method to compute angles
-        v = Vcol[0]
-        sub_cursors = np.arange(cursor + 1, full_dim)
-        angles_work = np.zeros(full_dim + 1)
-        r = 1.0
+    # use the arcsin method to compute angles
+    v = Vcol[0]
+    sub_cursors = np.arange(cursor + 1, full_dim)
+    angles_work = np.zeros(full_dim + 1)
+    r = 1.0
 
-        for sub_cursor in sub_cursors[::-1]:
-            r *= np.cos(angles_work[sub_cursor + 1])
-            angles_work[sub_cursor] = np.arcsin(v / r)
+    for sub_cursor in sub_cursors[::-1]:
+        r *= np.cos(angles_work[sub_cursor + 1])
+        angles_work[sub_cursor] = np.arcsin(v / r)
 
-        angles_answer = angles_work[:full_dim]
+    angles_answer = angles_work[:full_dim]
 
-        # run-test: call focus fcxn (which uses modified arctan2 method)
-        angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
-            full_dim, cursor, Vcol
-        )
+    # run-test: call focus fcxn (which uses modified arctan2 method)
+    angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+        full_dim, cursor, Vcol
+    )
 
-        # reconstruct `Vcol`
-        angles_matrix = np.zeros((full_dim, full_dim))
-        angles_matrix[0, :] = angles_test
-        V_matrix = impl.generate_oriented_eigenvectors(
-            angles_matrix, kth_eigenvector=1
-        )
-        Vcol_reconstruct = V_matrix[:, 0]
+    # reconstruct `Vcol`
+    Vcol_reconstruct = _reconstruct_Vcol(full_dim, angles_test)
 
-        # test element wise: angles
-        np.testing.assert_array_equal(
-            np.round(REBASE * angles_test), np.round(REBASE * angles_answer)
-        )
-        # test element wise: vector
-        np.testing.assert_array_equal(
-            np.round(REBASE * Vcol), np.round(REBASE * Vcol_reconstruct)
-        )
+    # test element wise: angles
+    np.testing.assert_array_equal(
+        np.round(REBASE * angles_test), np.round(REBASE * angles_answer)
+    )
+    # test element wise: vector
+    np.testing.assert_array_equal(
+        np.round(REBASE * Vcol), np.round(REBASE * Vcol_reconstruct)
+    )
 
 
-def test_solve_rotation_angles_in_subdimension_via_arctan2_for_irreducible_dimension():
+@parametrize_full_dim()
+def test_solve_rotation_angles_in_subdimension_via_arctan2_for_irreducible_dimension(
+    full_dim,
+):
     """
     Test `solve_rotation_angles_in_subdimension_via_arctan2` when the system is
     irreducible, which is when cursor == full_dim - 1. The solution is that
     all angles are zero.
     """
 
-    # setup
-    full_dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
+    # fix cursor
+    cursor = full_dim - 1
 
-    # iter on dimension
-    for full_dim in full_dims:
-        # fix cursor
-        cursor = full_dim - 1
+    # setup Vcol
+    Vcol = np.ones(full_dim)
+    Vcol /= np.linalg.norm(Vcol)
 
-        # setup Vcol
-        Vcol = np.ones(full_dim)
-        Vcol /= np.linalg.norm(Vcol)
+    # answer
+    angles_answer = np.zeros(full_dim)
 
-        # answer
-        angles_answer = np.zeros(full_dim)
+    # run-test: call focus fcxn
+    angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+        full_dim, cursor, Vcol
+    )
 
-        # run-test: call focus fcxn
-        angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
-            full_dim, cursor, Vcol
-        )
-
-        # test element wise
-        np.testing.assert_array_equal(
-            np.round(REBASE * angles_test), np.round(REBASE * angles_answer)
-        )
+    # test element wise
+    np.testing.assert_array_equal(
+        np.round(REBASE * angles_test), np.round(REBASE * angles_answer)
+    )
 
 
-def test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_with_trailing_zeros():
+@parametrize_full_dim(3)
+def test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_with_trailing_zeros(
+    full_dim,
+):
     """
     Tests that Vcol vectors like [1/sqrt(2), 1/sqrt(2), 0, 0, ..., -0]
     return angle arrays [0, pi/4, 0, 0, ..., 0]. This Vcol was a catastrophic
@@ -323,29 +330,26 @@ def test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_with_trailin
     """
 
     # setup
-    full_dims = np.arange(3, FULL_DIM_MAX)
     cursor = 0
 
-    # iter on dimension
-    for full_dim in full_dims:
-        # setup Vcol
-        Vcol = np.zeros(full_dim)
-        Vcol[0] = 1 / np.sqrt(2)
-        Vcol[1] = 1 / np.sqrt(2)
-        Vcol[-1] *= -1  # IEEE negative zero
+    # setup Vcol
+    Vcol = np.zeros(full_dim)
+    Vcol[0] = 1 / np.sqrt(2)
+    Vcol[1] = 1 / np.sqrt(2)
+    Vcol[-1] *= -1  # IEEE negative zero
 
-        # setup answer
-        angles_answer = np.zeros_like(Vcol)
-        angles_answer[1] = np.pi / 4
+    # setup answer
+    angles_answer = np.zeros_like(Vcol)
+    angles_answer[1] = np.pi / 4
 
-        # run-test: call the focus fcxn
-        angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
-            full_dim, cursor, Vcol
-        )
+    # run-test: call the focus fcxn
+    angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+        full_dim, cursor, Vcol
+    )
 
-        np.testing.assert_array_equal(
-            np.round(REBASE * angles_test), np.round(REBASE * angles_answer)
-        )
+    np.testing.assert_array_equal(
+        np.round(REBASE * angles_test), np.round(REBASE * angles_answer)
+    )
 
 
 def _reconstruct_Vcol(full_dim_: int, angles_: np.ndarray) -> np.ndarray:
@@ -357,7 +361,18 @@ def _reconstruct_Vcol(full_dim_: int, angles_: np.ndarray) -> np.ndarray:
     )[:, 0]
 
 
-def test_solve_rotation_angles_in_subdimension_via_arctan2_with_interstitial_zeros():
+# one defect over dims 3..20; two and three defects over dims 4..20
+_DEFECT_CASES = [
+    pytest.param(n_defect, full_dim, id=f"defects={n_defect}-dim={full_dim}")
+    for n_defect, lo in [(1, 3), (2, 4), (3, 4)]
+    for full_dim in range(lo, FULL_DIM_MAX)
+]
+
+
+@pytest.mark.parametrize(("n_defect", "full_dim"), _DEFECT_CASES)
+def test_solve_rotation_angles_in_subdimension_via_arctan2_with_interstitial_zeros(
+    n_defect, full_dim
+):
     """
     The modified arctan2 method skip elements in a column vector that are
     zero, while marking the associated angles with theta = 0. For instance,
@@ -380,85 +395,34 @@ def test_solve_rotation_angles_in_subdimension_via_arctan2_with_interstitial_zer
     """
 
     # setup
-    full_dims = np.arange(3, FULL_DIM_MAX)
     cursor = 0
 
-    # one defect
-    n_defect = 1
-    for full_dim in full_dims:
-        for i_defect in np.arange(1, full_dim - 1):
-            Vcol = np.ones(full_dim)
-            Vcol /= np.sqrt(full_dim - n_defect)
-            Vcol[0] *= -1
-            Vcol[i_defect] = 0.0
+    # every placement of `n_defect` defects on the interior entries
+    # 1 .. full_dim - 2, in the order of the former nested loops
+    for defects in itertools.combinations(range(1, full_dim - 1), n_defect):
+        Vcol = np.ones(full_dim)
+        Vcol /= np.sqrt(full_dim - n_defect)
+        Vcol[0] *= -1
+        Vcol[list(defects)] = 0.0
 
-            # run-test: call focus fcxn
-            angles_test = (
-                impl.solve_rotation_angles_in_subdimension_via_arctan2(
-                    full_dim, cursor, Vcol
-                )
-            )
-            Vcol_reconstruct = _reconstruct_Vcol(full_dim, angles_test)
+        # run-test: call focus fcxn
+        angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+            full_dim, cursor, Vcol
+        )
+        Vcol_reconstruct = _reconstruct_Vcol(full_dim, angles_test)
 
-            # test
-            np.testing.assert_array_equal(
-                np.round(REBASE * Vcol), np.round(REBASE * Vcol_reconstruct)
-            )
-
-    # two defects
-    n_defect = 2
-    for full_dim in full_dims[1:]:
-        for i_defect in np.arange(1, full_dim - 1):
-            for j_defect in np.arange(i_defect + 1, full_dim - 1):
-                Vcol = np.ones(full_dim)
-                Vcol /= np.sqrt(full_dim - n_defect)
-                Vcol[0] *= -1
-                Vcol[i_defect] = 0.0
-                Vcol[j_defect] = 0.0
-
-                # run-test: call focus fcxn
-                angles_test = (
-                    impl.solve_rotation_angles_in_subdimension_via_arctan2(
-                        full_dim, cursor, Vcol
-                    )
-                )
-                Vcol_reconstruct = _reconstruct_Vcol(full_dim, angles_test)
-
-                # test
-                np.testing.assert_array_equal(
-                    np.round(REBASE * Vcol),
-                    np.round(REBASE * Vcol_reconstruct),
-                )
-
-    # three defects
-    n_defect = 3
-    for full_dim in full_dims[1:]:
-        for i_defect in np.arange(1, full_dim - 1):
-            for j_defect in np.arange(i_defect + 1, full_dim - 1):
-                for k_defect in np.arange(j_defect + 1, full_dim - 1):
-                    Vcol = np.ones(full_dim)
-                    Vcol /= np.sqrt(full_dim - n_defect)
-                    Vcol[0] *= -1
-                    Vcol[i_defect] = 0.0
-                    Vcol[j_defect] = 0.0
-                    Vcol[k_defect] = 0.0
-
-                    # run-test: call focus fcxn
-                    angles_test = (
-                        impl.solve_rotation_angles_in_subdimension_via_arctan2(
-                            full_dim, cursor, Vcol
-                        )
-                    )
-                    Vcol_reconstruct = _reconstruct_Vcol(full_dim, angles_test)
-
-                    # test
-                    np.testing.assert_array_equal(
-                        np.round(REBASE * Vcol),
-                        np.round(REBASE * Vcol_reconstruct),
-                    )
+        # test
+        np.testing.assert_array_equal(
+            np.round(REBASE * Vcol),
+            np.round(REBASE * Vcol_reconstruct),
+            err_msg=f"defects at {defects}",
+        )
 
 
-def test_solve_rotation_angles_in_subdimension_via_arctan2_over_sequence_of_entry_signs():
+@parametrize_full_dim(4)
+def test_solve_rotation_angles_in_subdimension_via_arctan2_over_sequence_of_entry_signs(
+    full_dim,
+):
     """
     To exercise the calculation of major angles as well as the sign of minor
     angles, a positive `Vcol` has its entries flipped in sign (one at a time),
@@ -478,46 +442,38 @@ def test_solve_rotation_angles_in_subdimension_via_arctan2_over_sequence_of_entr
     """
 
     # setup
-    full_dims = np.arange(4, FULL_DIM_MAX)
     cursor = 0
 
-    # iter on dimension
-    for full_dim in full_dims:
-        # setup
-        Vcol = np.ones(full_dim)
-        Vcol /= np.linalg.norm(Vcol)
+    Vcol = np.ones(full_dim)
+    Vcol /= np.linalg.norm(Vcol)
 
-        # get template of angle for this all-positive vector
-        angles_template = (
-            impl.solve_rotation_angles_in_subdimension_via_arctan2(
-                full_dim, cursor, Vcol
-            )
-        )
+    # get template of angle for this all-positive vector
+    angles_template = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+        full_dim, cursor, Vcol
+    )
 
-        # setup element-wise sign-flip vector
-        signs = np.ones_like(Vcol)
-        signs[0] = -1
+    # setup element-wise sign-flip vector
+    signs = np.ones_like(Vcol)
+    signs[0] = -1
 
-        # run-test: call focus fcxn with this first configuration
+    # run-test: call focus fcxn with this first configuration
+    angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
+        full_dim, cursor, Vcol * signs
+    )
+    assert angles_template[1] + np.pi / 2 == pytest.approx(
+        angles_test[1], abs=10**-PRECISION
+    )
+
+    for i in np.arange(1, signs.shape[0]):
+        signs = np.roll(signs, 1)
+
+        # run-test: call focus fcxn with subsequent configurations
         angles_test = impl.solve_rotation_angles_in_subdimension_via_arctan2(
             full_dim, cursor, Vcol * signs
         )
-        assert angles_template[1] + np.pi / 2 == pytest.approx(
-            angles_test[1], abs=10**-PRECISION
+        assert -angles_template[i] == pytest.approx(
+            angles_test[i], abs=10**-PRECISION
         )
-
-        for i in np.arange(1, signs.shape[0]):
-            signs = np.roll(signs, 1)
-
-            # run-test: call focus fcxn with subsequent configurations
-            angles_test = (
-                impl.solve_rotation_angles_in_subdimension_via_arctan2(
-                    full_dim, cursor, Vcol * signs
-                )
-            )
-            assert -angles_template[i] == pytest.approx(
-                angles_test[i], abs=10**-PRECISION
-            )
 
 
 def test_solve_rotation_angles_in_subdimension_via_arcsin_for_const_vcol():
@@ -564,7 +520,8 @@ def test_solve_rotation_angles_in_subdimension_via_arcsin_for_const_vcol():
     )
 
 
-def test_reduce_dimension_by_one_from_full_space():
+@parametrize_full_dim()
+def test_reduce_dimension_by_one_from_full_space(full_dim, mock_eigenvectors):
     """
     Test `reduce_dimension_by_one` to ensure that the subspace dimension is
     indeed reduced by one. This test treats only the subspace == full space
@@ -579,27 +536,23 @@ def test_reduce_dimension_by_one_from_full_space():
     A 1 must appear on the upper-left pivot.
     """
 
-    # setup dimensions
-    full_dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
     cursor = 0  # only the case of the full space is considered here
 
-    # test-setup: iterate on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V_test, _ = np.linalg.qr(A)
+    # call focus fcxn
+    V_test, _ = impl.reduce_dimension_by_one(
+        full_dim, cursor, mock_eigenvectors
+    )
 
-        # call focus fcxn
-        V_test, _ = impl.reduce_dimension_by_one(full_dim, cursor, V_test)
-
-        # test the first pivot
-        assert V_test[cursor, cursor].item() == pytest.approx(
-            1.0, abs=10**-PRECISION
-        )
+    # test the first pivot
+    assert V_test[cursor, cursor].item() == pytest.approx(
+        1.0, abs=10**-PRECISION
+    )
 
 
-def test_reduce_dimension_by_one_across_all_reducible_subspaces():
+@parametrize_full_dim()
+def test_reduce_dimension_by_one_across_all_reducible_subspaces(
+    full_dim, mock_eigenvectors
+):
     """
     Test `reduce_dimension_by_one` to ensure that all reducible subspaces
     are indeed reduced. Concretely, this means that a 1 appears on the
@@ -638,41 +591,39 @@ def test_reduce_dimension_by_one_across_all_reducible_subspaces():
     This case is tested here but as a separate case.
     """
 
-    # setup dimensions
-    full_dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
+    V_test = mock_eigenvectors
+    V_orig = V_test.copy()
 
-    # test-setup: iterate on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V_test, _ = np.linalg.qr(A)
-        V_orig = V_test.copy()
+    # setup cursor array
+    cursors = np.arange(full_dim)
 
-        # setup cursor array
-        cursors = np.arange(full_dim)
+    # test-setup: iterate on cursors (each step reduces the previous result)
+    for cursor in cursors:
+        # call focus fcxn
+        V_test, angles_col = impl.reduce_dimension_by_one(
+            full_dim, cursor, V_test
+        )
 
-        # test-setup: iterate on cursors
-        for cursor in cursors:
-            # call focus fcxn
-            V_test, angles_col = impl.reduce_dimension_by_one(
-                full_dim, cursor, V_test
-            )
+        if cursor < cursors[-1]:
+            # reducible: test the first pivot
+            assert V_test[cursor, cursor].item() == pytest.approx(
+                1.0, abs=10**-PRECISION
+            ), f"reducible -- cursor: {cursor}"
 
-            if cursor < cursors[-1]:
-                # reducible: test the first pivot
-                assert V_test[cursor, cursor].item() == pytest.approx(
-                    1.0, abs=10**-PRECISION
-                )
-
-            else:
-                # irreducible: test the last diagonal element
-                assert V_test[cursor, cursor].item() == pytest.approx(
-                    np.linalg.det(V_orig), abs=1e-7
-                )
+        else:
+            # irreducible: test the last diagonal element
+            assert V_test[cursor, cursor].item() == pytest.approx(
+                np.linalg.det(V_orig), abs=1e-7
+            ), "irreducible"
 
 
-def test_orient_eigenvectors_via_arctan2_method_for_return_results():
+@parametrize_full_dim()
+@pytest.mark.parametrize(
+    "orientation_switch", [False, True], ids=lambda o: f"orient={o}"
+)
+def test_orient_eigenvectors_via_arctan2_method_for_return_results(
+    full_dim, orientation_switch, mock_eigenvectors
+):
     """Performs multiple tests on `orient_eigenvectors_via_modified_arctan2_method`
 
     The tests are:
@@ -682,62 +633,54 @@ def test_orient_eigenvectors_via_arctan2_method_for_return_results():
         iii) norm(Vor.dot(R.T) - eye) ~= 0.0
     """
 
-    # setup dimensions
-    full_dims = np.arange(FULL_DIM_MIN, FULL_DIM_MAX)
+    # setup a mock eigenvector and eigenvalue mtx
+    V = mock_eigenvectors
+    E = np.arange(full_dim)[::-1]
 
-    # test-setup: iterate on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector and eigenvalue mtx
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V, _ = np.linalg.qr(A)
-        E = np.arange(full_dim)[::-1]
+    # run-test: call focus fcxn
+    (
+        Vor,
+        Eor,
+        sign_flip_response,
+        theta_matrix,
+        sort_indices,
+    ) = impl.orient_eigenvectors_via_modified_arctan2_method(
+        V, E, orient_to_first_orthant=orientation_switch
+    )
 
-        # iterate on orientation switch
-        for orientation_switch in [False, True]:
-            # run-test: call focus fcxn
-            (
-                Vor,
-                Eor,
-                sign_flip_response,
-                theta_matrix,
-                sort_indices,
-            ) = impl.orient_eigenvectors_via_modified_arctan2_method(
-                V, E, orient_to_first_orthant=orientation_switch
-            )
+    # determinant aspect
+    det_Vor_answer = 1.0
+    det_Vor_test = np.linalg.det(Vor)
 
-            # determinant aspect
-            det_Vor_answer = 1.0
-            det_Vor_test = np.linalg.det(Vor)
+    # sign-flip aspect
+    switch_sign = 1 if not orientation_switch else -1
+    sign_flip_answer = np.ones(full_dim, dtype=int)
+    sign_flip_answer[0] = switch_sign
+    sign_flip_answer[-1] = switch_sign * np.sign(np.linalg.det(V))
 
-            # sign-flip aspect
-            switch_sign = 1 if not orientation_switch else -1
-            sign_flip_answer = np.ones(full_dim, dtype=int)
-            sign_flip_answer[0] = switch_sign
-            sign_flip_answer[-1] = switch_sign * np.sign(np.linalg.det(V))
+    # construct the rotation matrix from the angles
+    R = impl.generate_oriented_eigenvectors(theta_matrix)
 
-            # construct the rotation matrix from the angles
-            R = impl.generate_oriented_eigenvectors(theta_matrix)
+    # and rotate Vor onto eye
+    eye_test = Vor.dot(R.T)
+    eye_answer = np.eye(full_dim)
 
-            # and rotate Vor onto eye
-            eye_test = Vor.dot(R.T)
-            eye_answer = np.eye(full_dim)
+    # det(Vor) test
+    assert det_Vor_test == pytest.approx(det_Vor_answer, abs=10**-PRECISION)
 
-            # det(Vor) test
-            assert det_Vor_test == pytest.approx(
-                det_Vor_answer, abs=10**-PRECISION
-            )
+    # sign-flip test
+    np.testing.assert_array_equal(sign_flip_response, sign_flip_answer)
 
-            # sign-flip test
-            np.testing.assert_array_equal(sign_flip_response, sign_flip_answer)
-
-            # orientation test
-            assert np.linalg.norm(eye_test - eye_answer) == pytest.approx(
-                0.0, abs=10**-PRECISION
-            )
+    # orientation test
+    assert np.linalg.norm(eye_test - eye_answer) == pytest.approx(
+        0.0, abs=10**-PRECISION
+    )
 
 
-def test_orient_eigenvectors_via_arcsin_method_for_expected_sign_flips_over_dimensions():
+@parametrize_full_dim(2)
+def test_orient_eigenvectors_via_arcsin_method_for_expected_sign_flips_over_dimensions(
+    full_dim, mock_eigenvectors
+):
     """
     Test `orient_eigenvectors_via_arcsin_method` for expected sign flips
     given a mock eigenvector matrix.
@@ -750,35 +693,31 @@ def test_orient_eigenvectors_via_arcsin_method_for_expected_sign_flips_over_dime
     test.
     """
 
-    # setup dimensions
-    full_dims = np.arange(2, FULL_DIM_MAX)
+    # setup a mock eigenvector and eigenvalue mtx
+    V = mock_eigenvectors
+    E = np.arange(full_dim)[::-1]
 
-    # test-setup: iterator on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector and eigenvalue mtx
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V, _ = np.linalg.qr(A)
-        E = np.arange(full_dim)[::-1]
+    # run-test: call focus fcxn
+    (
+        Vor,
+        Eor,
+        sign_flip_response,
+        theta_matrix,
+        sort_indices,
+    ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
 
-        # run-test: call focus fcxn
-        (
-            Vor,
-            Eor,
-            sign_flip_response,
-            theta_matrix,
-            sort_indices,
-        ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
+    # make expected flip vector (answer found from cmdline run,
+    # therefore this is more of a regression test than a unit test)
+    sign_flip_answer = -1.0 * np.ones(full_dim)
+    sign_flip_answer[-1] = 1.0
 
-        # make expected flip vector (answer found from cmdline run,
-        # therefore this is more of a regression test than a unit test)
-        sign_flip_answer = -1.0 * np.ones(full_dim)
-        sign_flip_answer[-1] = 1.0
-
-        np.testing.assert_array_equal(sign_flip_response, sign_flip_answer)
+    np.testing.assert_array_equal(sign_flip_response, sign_flip_answer)
 
 
-def test_orient_eigenvectors_via_arcsin_method_when_sign_flips_are_forced():
+@parametrize_full_dim(2)
+def test_orient_eigenvectors_via_arcsin_method_when_sign_flips_are_forced(
+    full_dim, mock_eigenvectors
+):
     """
     Similar to test_orient_eigenvectors_for_expected_sign_flips-
     _over_dimensions above but here column signs at the input are flipped
@@ -786,46 +725,42 @@ def test_orient_eigenvectors_via_arcsin_method_when_sign_flips_are_forced():
     discovers these flips and reports them accordingly.
     """
 
-    # setup dimensions
-    full_dims = np.arange(2, FULL_DIM_MAX)
+    # setup a mock eigenvector and eigenvalue mtx
+    V = mock_eigenvectors
+    E = np.arange(full_dim)[::-1]
 
-    # test-setup: iterator on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector and eigenvalue mtx
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V, _ = np.linalg.qr(A)
-        E = np.arange(full_dim)[::-1]
+    # make expected flip vector (answer found from cmdline run,
+    # therefore this is more of a regression test than a unit test)
+    sign_flip_answer = -1.0 * np.ones(full_dim)
+    sign_flip_answer[-1] = 1.0
 
-        # make expected flip vector (answer found from cmdline run,
-        # therefore this is more of a regression test than a unit test)
-        sign_flip_answer = -1.0 * np.ones(full_dim)
-        sign_flip_answer[-1] = 1.0
+    # setup cursor array
+    cursors = np.arange(full_dim - 1)
 
-        # setup cursor array
-        cursors = np.arange(full_dim - 1)
+    # test-setup: iterate on cursors (the flips accumulate)
+    for cursor in cursors[::-1]:
+        # force a flip on the cursor column
+        V[:, cursor] *= -1.0
 
-        # test-setup: iterate on cursors
-        for cursor in cursors[::-1]:
-            # force a flip on the cursor column
-            V[:, cursor] *= -1.0
+        # update the expected answer
+        sign_flip_answer[cursor] *= -1.0
 
-            # update the expected answer
-            sign_flip_answer[cursor] *= -1.0
+        # run-test: call focus fcxn
+        (
+            _,
+            _,
+            sign_flip_response,
+            _,
+            _,
+        ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
 
-            # run-test: call focus fcxn
-            (
-                _,
-                _,
-                sign_flip_response,
-                _,
-                _,
-            ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
-
-            np.testing.assert_array_equal(sign_flip_response, sign_flip_answer)
+        np.testing.assert_array_equal(
+            sign_flip_response, sign_flip_answer, err_msg=f"cursor {cursor}"
+        )
 
 
-def test_orient_eigenvectors_warns_on_eval_matrix_interface():
+@pytest.mark.parametrize("as_matrix", [True, False], ids=["matrix", "vector"])
+def test_orient_eigenvectors_warns_on_eval_matrix_interface(as_matrix):
     """Tests that passing an eigenvalue matrix raises a warning"""
 
     # setup
@@ -833,14 +768,15 @@ def test_orient_eigenvectors_warns_on_eval_matrix_interface():
     E_vec = np.arange(4)[::-1]
     E_mtx = np.diag(E_vec)
 
-    # call to raise warning
-    with pytest.warns(FutureWarning):
-        impl.orient_eigenvectors(V_mtx, E_mtx)
-
-    # call that does not raise warning
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", FutureWarning)
-        impl.orient_eigenvectors(V_mtx, E_vec)
+    if as_matrix:
+        # call to raise warning
+        with pytest.warns(FutureWarning):
+            impl.orient_eigenvectors(V_mtx, E_mtx)
+    else:
+        # call that does not raise warning
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            impl.orient_eigenvectors(V_mtx, E_vec)
 
 
 def test_orient_eigenvectors_errors_on_unknown_method():
@@ -855,19 +791,22 @@ def test_orient_eigenvectors_errors_on_unknown_method():
         impl.orient_eigenvectors(V, E, method="unknown")
 
 
-def test_orient_eigenvectors_executes_with_known_methods():
+@pytest.mark.parametrize("method", ["arcsin", "arctan2"])
+def test_orient_eigenvectors_executes_with_known_methods(method):
     """Simple test for no-fault using the arcsin method"""
 
     # setup
     V = np.eye(4)
     E = np.arange(4)[::-1]
 
-    # tests: any exception fails the test
-    impl.orient_eigenvectors(V, E, method="arcsin")
-    impl.orient_eigenvectors(V, E, method="arctan2")
+    # test: any exception fails the test
+    impl.orient_eigenvectors(V, E, method=method)
 
 
-def test_generate_oriented_eigenvectors_over_dimensions():
+@parametrize_full_dim(2)
+def test_generate_oriented_eigenvectors_over_dimensions(
+    full_dim, mock_eigenvectors
+):
     """
     Compares two oriented eigenvector bases:
 
@@ -882,36 +821,32 @@ def test_generate_oriented_eigenvectors_over_dimensions():
     the focus function for this test.
     """
 
-    # setup dimensions
-    full_dims = np.arange(2, FULL_DIM_MAX)
+    # setup a mock eigenvector and eigenvalue mtx
+    V = mock_eigenvectors
+    E = np.arange(full_dim)[::-1]
 
-    # test-setup: iterator on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector and eigenvalue mtx
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V, _ = np.linalg.qr(A)
-        E = np.arange(full_dim)[::-1]
+    # test-setup: cast into an oriented basis
+    (
+        Vor_answer,
+        _,
+        _,
+        theta_matrix,
+        sort_indices,
+    ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
 
-        # test-setup: cast into an oriented basis
-        (
-            Vor_answer,
-            _,
-            _,
-            theta_matrix,
-            sort_indices,
-        ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
+    # run-test: call focus fcxn
+    Vor_response = impl.generate_oriented_eigenvectors(theta_matrix)
 
-        # run-test: call focus fcxn
-        Vor_response = impl.generate_oriented_eigenvectors(theta_matrix)
-
-        # test element wise
-        np.testing.assert_array_equal(
-            np.round(REBASE * Vor_response), np.round(REBASE * Vor_answer)
-        )
+    # test element wise
+    np.testing.assert_array_equal(
+        np.round(REBASE * Vor_response), np.round(REBASE * Vor_answer)
+    )
 
 
-def test_generate_oriented_eigenvectors_kth_over_dimensions():
+@parametrize_full_dim(2)
+def test_generate_oriented_eigenvectors_kth_over_dimensions(
+    full_dim, mock_eigenvectors
+):
     """
     A separate test confirmed that Vor = V S = R. To generate R, a
     cascade of rotation matrices was built.
@@ -943,51 +878,44 @@ def test_generate_oriented_eigenvectors_kth_over_dimensions():
     def fix(v):
         return np.round(REBASE * v)
 
-    # setup dimensions
-    full_dims = np.arange(2, FULL_DIM_MAX)
+    # setup a mock eigenvector and eigenvalue mtx
+    V = mock_eigenvectors
+    E = np.arange(full_dim)[::-1]
 
-    # test-setup: iterator on full dimensions
-    for full_dim in full_dims:
-        # setup a mock eigenvector and eigenvalue mtx
-        A = np.eye(full_dim)
-        A[:, 0] = 1.0 / np.sqrt(full_dim)
-        V, _ = np.linalg.qr(A)
-        E = np.arange(full_dim)[::-1]
+    # test-setup: cast into an oriented basis
+    (
+        Vor,
+        _,
+        _,
+        theta_matrix,
+        sort_indices,
+    ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
 
-        # test-setup: cast into an oriented basis
-        (
-            Vor,
-            _,
-            _,
-            theta_matrix,
-            sort_indices,
-        ) = impl.orient_eigenvectors_via_arcsin_method(V, E)
+    # build W_k
+    W_k = np.eye(full_dim)
 
-        # build W_k
-        W_k = np.eye(full_dim)
+    # test-setup: iterate across columns in (Vor, W_k); W_k accumulates
+    for cursor in np.arange(full_dim):
+        k = cursor + 1
 
-        # test-setup: iterate across columns in (Vor, W_k)
-        for cursor in np.arange(full_dim):
-            k = cursor + 1
+        # run-test: call focus fcxn
+        W_k = W_k.dot(impl.generate_oriented_eigenvectors(theta_matrix, k))
 
-            # run-test: call focus fcxn
-            W_k = W_k.dot(impl.generate_oriented_eigenvectors(theta_matrix, k))
+        # compute norms across select matrix entries
+        first_k_columns_norm = np.linalg.norm(Vor[:, :k] - W_k[:, :k])
 
-            # compute norms across select matrix entries
-            first_k_columns_norm = np.linalg.norm(Vor[:, :k] - W_k[:, :k])
+        remaining_columns_norm = np.linalg.norm(Vor[:, k:] - W_k[:, k:])
 
-            remaining_columns_norm = np.linalg.norm(Vor[:, k:] - W_k[:, k:])
+        # the first k columns match
+        assert fix(first_k_columns_norm) == 0.0, f"k {k}"
 
-            # the first k columns match
-            assert fix(first_k_columns_norm) == 0.0
-
-            # the remaining columns mismatch in general
-            # however, when there is only one rotation left, that
-            # rotation is the identity
-            #       R_(full_dim) = I
-            # so the last column of W_k will match Vor one step before
-            # k = full_dim.
-            if k < full_dim - 1:
-                assert fix(remaining_columns_norm) != 0.0
-            else:
-                assert fix(remaining_columns_norm) == 0.0
+        # the remaining columns mismatch in general
+        # however, when there is only one rotation left, that
+        # rotation is the identity
+        #       R_(full_dim) = I
+        # so the last column of W_k will match Vor one step before
+        # k = full_dim.
+        if k < full_dim - 1:
+            assert fix(remaining_columns_norm) != 0.0, f"k {k}"
+        else:
+            assert fix(remaining_columns_norm) == 0.0, f"k {k}"
