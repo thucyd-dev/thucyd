@@ -5,9 +5,9 @@ conda-forge (secondary). See the two papers cited in the README for the theory.
 
 ## Active work
 
-Issue #11 converts the tests from unittest to native pytest. The plan and its progress
-checklist are in `docs/development/pytest-conversion-plan.md` on branch `feature/issue-11.01`.
-Resume from the first unticked item in §8 of the plan.
+Issue #12 grooms the docstrings and type hints, then releases 0.3.0 to TestPyPI. The plan and its
+progress checklist are in `docs/development/docstrings-and-release-plan.md` on branch
+`feature/issue-12.01`. Resume from the first unticked item in §10 of the plan.
 
 ## Package Structure
 
