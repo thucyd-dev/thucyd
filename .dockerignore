@@ -21,4 +21,7 @@
 # pychmrm
 **/.idea
 
-
+# uv and the dev venv
+venv
+.venv
+.uv-cache

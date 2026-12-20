@@ -1,49 +1,69 @@
 # thucyd project configuration
 
-[tool.bumpversion]
-current_version = "0.2.7"
-commit = false
-tag = false
-message = "Version updated from {current_version} to {new_version}"
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[[tool.bumpversion.files]]
-filename = "setup.py"
+[project]
+name = "thucyd"
+version = "0.2.7"
+description = "Reference library for advanced eigenanalysis."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Jay Damask", email = "jaydamask@buell-lane-press.co" }]
+requires-python = ">=3.12"
+keywords = ["eigenanalysis"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "numpy",                    # only runtime dependency
+]
 
-[[tool.bumpversion.files]]
-filename = "src/thucyd/__init__.py"
+[project.urls]
+Homepage = "https://gitlab.com/thucyd-dev/thucyd"
+Changelog = "https://gitlab.com/thucyd-dev/thucyd/-/blob/master/CHANGELOG.md"
+Issues = "https://gitlab.com/thucyd-dev/thucyd/-/issues"
 
-[[tool.bumpversion.files]]
-filename = "conda-forge.recipe/meta.yaml"
+[dependency-groups]
+dev = [
+    "pytest",                   # test runner; collects the unittest.TestCase classes as-is
+    "pytest-cov",               # coverage reports for CI and MR widgets
+    "ruff",                     # lint + format
+]
 
+[tool.ruff]
+line-length = 80                 # matches the former [tool.black] line-length
+target-version = "py312"
 
-[tool.black]
-line-length = 80
-target-version = ['py38', 'py39', 'py310', 'py311', 'py312']
-include = '\.pyi?$'
-exclude = '''
-/(
-    \.DS_Store
-  | \.coverage
-  | \.dockerignore
-  | \.experimental
-  | \.git
-  | \.gitattributes
-  | \.gitignore
-  | \.gitlab-ci.yml
-  | \.idea
-  | LICENSE
-  | MANIFEST.in
-  | README.md
-  | conda-forge.recipe
-  | data
-  | dist
-  | doc
-  | images
-)/
-'''
+[tool.ruff.lint]
+select = [
+    "E", "W",                    # pycodestyle
+    "F",                         # pyflakes
+    "I",                         # import sorting
+    "B",                         # bugbear
+    "UP",                        # pyupgrade to the 3.12 floor
+    "NPY",                       # numpy deprecations
+]
 
+[tool.ruff.lint.per-file-ignores]
+# The library code is unchanged in issue #10. The FutureWarning in
+# impl.py keeps its released stacklevel until the 1.0.0 changes.
+"src/thucyd/eigen/impl.py" = ["B028"]
+# Tests keep their long subtest messages, their seeded legacy np.random
+# inputs (changing the generator changes the test data) and their
+# assertRaises(Exception) checks.
+"tests/**" = ["E501", "NPY002", "B017"]
 
-
-# [build-system]
-# requires = ["setuptools>=41.0", "setuptools-scm", "wheel"]
-# build-backend = "setuptools.build_meta"
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

@@ -1,28 +1,101 @@
 # -------------------------------------------------------------------
-# GitLab CI/CD recipe for the thucyd package
+# GitLab CI/CD for the thucyd package (uv-based; no conda)
 # -------------------------------------------------------------------
 
-# build off of miniconda3
-image: continuumio/miniconda3
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
 
-# add relevant packages
-before_script:
-  - conda update -n base -c defaults conda
-  - conda install --yes --show-channel-urls coverage flake8 numpy
+include:
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
 
-# call out pipeline stages
 stages:
-  - test_and_cov
+  - lint
+  - test
+  - build
+  - security
 
-# test and run coverage on the repo source code
-# note: GitLab test-coverage-parsing regex is '^TOTAL(\s+\d+)*(\s)+(\d+\%)$',
-#       which simply picks the COV% value from the coverage report.
-# note: `discover` requires tests/ to be importable as a package, therefore
-#       __init__.py files are included along that tree.
-test_and_cov_src:
-  stage: test_and_cov
-  coverage: '/TOTAL.*\s+(\d+%)$/'
+variables:
+  UV_VERSION: "0.11.32"          # also pinned in Dockerfile
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
+  UV_LINK_MODE: copy
+  UV_PYTHON_DOWNLOADS: never     # use the image's interpreter
+  PY: "3.12"                     # default Python; the pytest matrix overrides it
+  AST_ENABLE_MR_PIPELINES: "true"  # secret_detection runs in MR pipelines too
+
+# shared settings for every job that runs uv
+.uv:
+  image: ghcr.io/astral-sh/uv:${UV_VERSION}-python${PY}-trixie-slim
+  variables:
+    UV_PYTHON: $PY               # overrides .python-version in the matrix
+  cache:
+    key:
+      files:
+        - uv.lock
+    paths:
+      - .uv-cache
+  after_script:
+    - uv cache prune --ci
+
+lint:
+  extends: .uv
+  stage: lint
   script:
-    - python -m unittest discover -v
-    - coverage run --source=src --branch -m unittest && coverage report -m
+    - uv lock --check
+    - uv run --locked ruff check
+    - uv run --locked ruff format --check
 
+.pytest:
+  extends: .uv
+  stage: test
+  script:
+    - uv sync --locked
+    - >
+      uv run --locked pytest
+      --junitxml=report.xml
+      --cov=thucyd --cov-branch
+      --cov-report=term --cov-report=xml:coverage.xml
+  coverage: '/^TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
+pytest:
+  extends: .pytest
+  parallel:
+    matrix:
+      - PY: ["3.12", "3.13", "3.14"]
+
+# NumPy publishes cp315 wheels, but uv has no python3.15 image yet, so
+# 3.15 runs on a uv-managed interpreter and may fail.
+pytest-3.15:
+  extends: .pytest
+  image: ghcr.io/astral-sh/uv:${UV_VERSION}-python3.14-trixie-slim
+  variables:
+    UV_PYTHON: "3.15"
+    UV_PYTHON_DOWNLOADS: automatic
+  allow_failure: true
+
+build:
+  extends: .uv
+  stage: build
+  script:
+    - uv build
+    - uv venv /tmp/smoke
+    - uv pip install --python /tmp/smoke dist/*.whl
+    - /tmp/smoke/bin/python -c "import thucyd; print(thucyd.__version__)"
+  artifacts:
+    paths:
+      - dist/
+
+secret_detection:
+  stage: security

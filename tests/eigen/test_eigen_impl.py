@@ -7,9 +7,10 @@ Unit tests for the .impl module of thucyd.eigen.
 """
 
 import unittest
+
 import numpy as np
 
-from src.thucyd.eigen import impl
+from thucyd.eigen import impl
 
 np.set_printoptions(precision=3, suppress=True)
 
@@ -36,7 +37,7 @@ class TestEigenImpl(unittest.TestCase):
         E_vec = np.ones(7)
         E_vec_handled, is_vector = impl.handle_eigenvalue_input(E_vec)
 
-        with self.subTest(msg=f"case: handle vector"):
+        with self.subTest(msg="case: handle vector"):
             self.assertEqual(E_vec_handled.ndim, 1)
             self.assertTrue(is_vector)
 
@@ -44,7 +45,7 @@ class TestEigenImpl(unittest.TestCase):
         E_mtx = np.diag(np.arange(7))
         E_mtx_handled, is_vector = impl.handle_eigenvalue_input(E_mtx)
 
-        with self.subTest(msg=f"case: handle matrix"):
+        with self.subTest(msg="case: handle matrix"):
             self.assertEqual(E_mtx_handled.ndim, 1)
             self.assertFalse(is_vector)
 
@@ -227,9 +228,7 @@ class TestEigenImpl(unittest.TestCase):
 
                 # test element wise
                 with self.subTest(
-                    msg="test element wise - fdim {0} sdim {1}".format(
-                        full_dim, full_dim - cursor + 1
-                    )
+                    msg=f"test element wise - fdim {full_dim} sdim {full_dim - cursor + 1}"
                 ):
                     self.assertSequenceEqual(
                         np.round(self._rebase * R_response).tolist(),
@@ -240,9 +239,7 @@ class TestEigenImpl(unittest.TestCase):
                 I_from_RR = R_response.T.dot(R_test)
 
                 with self.subTest(
-                    msg="test R'R == identity - fdim {0} sdim {1}".format(
-                        full_dim, full_dim - cursor + 1
-                    )
+                    msg=f"test R'R == identity - fdim {full_dim} sdim {full_dim - cursor + 1}"
                 ):
                     self.assertSequenceEqual(
                         np.round(self._rebase * I_from_RR).tolist(),
@@ -1007,7 +1004,7 @@ class TestEigenImpl(unittest.TestCase):
             Vor_response = impl.generate_oriented_eigenvectors(theta_matrix)
 
             # test element wise
-            with self.subTest(msg="test dimension: {0}".format(full_dim)):
+            with self.subTest(msg=f"test dimension: {full_dim}"):
                 self.assertSequenceEqual(
                     np.round(self._rebase * Vor_response).tolist(),
                     np.round(self._rebase * Vor_answer).tolist(),
@@ -1084,9 +1081,7 @@ class TestEigenImpl(unittest.TestCase):
 
                 # test norms
                 with self.subTest(
-                    msg="test k-columns match - fdim {0} k {1}".format(
-                        full_dim, k
-                    )
+                    msg=f"test k-columns match - fdim {full_dim} k {k}"
                 ):
                     # the first k columns match
                     self.assertEqual(0.0, fix(first_k_columns_norm))

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+Packaging, dev environment, lint and CI modernization (issue #10). The library code and its public API are unchanged.
+
+- Requires Python >= 3.12 (was >= 3.7). The next release is 0.3.0 because of this.
+- numpy is listed without a version floor; versions are locked in `uv.lock`.
+- `pyproject.toml` (PEP 621, hatchling) replaces `setup.py` and `MANIFEST.in`.
+- `thucyd.__version__` is read from the installed package metadata.
+- Dev environment from uv and `uv.lock`; `scripts/make-venv` builds the shared venv.
+- ruff replaces black and flake8.
+- CI runs on the official uv images: lint, pytest on 3.12/3.13/3.14, build, secret detection. conda is no longer used in CI.
+- A `Dockerfile` reproduces the CI environment.
+- The conda-forge reference recipe uses hatchling and `python_min`.
+
+
+## 0.2.7 (2024-04-27)
+
+README updates.
+
+
 ## 0.2.6 (2024-04-27)
 
 Docstring fixes for correctness and to address problematic hover rendering.
