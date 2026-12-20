@@ -122,11 +122,11 @@ To resume:
 ### A. Prerequisites
 - [x] Issue #11 opened
 - [x] 1. Plan on the branch; CLAUDE.md points at it
-- [ ] Author says go
+- [x] Author says go
 
 ### B. Setup
-- [ ] Repo cloned; `uv sync --locked` works
-- [ ] 2. Baseline recorded under Notes
+- [x] Repo cloned; `uv sync --locked` works
+- [x] 2. Baseline recorded under Notes
 
 ### C. Commits (§6)
 - [ ] 3. module functions, constants, plain asserts
@@ -155,3 +155,9 @@ To resume:
 
 ### Notes
 <!-- baseline, mapping table, seed changes, deviations, pipeline URLs, commit SHAs -->
+
+**Baseline** (master `da5d833`, Python 3.12.3, `uv run --locked pytest --cov=thucyd --cov-branch --cov-report=term`):
+
+- 21 tests, all passing.
+- `src/thucyd/eigen/impl.py`: 123 statements, 0 missed; 40 branches, 0 partial. Line 100 %, branch 100 %.
+- TOTAL: 129 statements, 40 branches, 100 %.
