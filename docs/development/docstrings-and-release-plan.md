@@ -57,7 +57,7 @@ Every module, function and private helper in `src/thucyd/` gets a docstring with
    3. In `orient_eigenvectors`, explain when to choose each method.
 8. **`References`** in the public functions:
    1. Damask, J. (2020), "A consistently oriented basis for eigenanalysis", *International Journal of Data Science and Analytics*, doi:10.1007/s41060-020-00227-z.
-   2. The 2024 arXiv paper on improved directional statistics, arXiv:2402.08139.
+   2. Damask, J. (2024), "A consistently oriented basis for eigenanalysis: improved directional statistics", *International Journal of Data Science and Analytics*, doi:10.1007/s41060-024-00570-5 (preprint arXiv:2402.08139). The README's link to the 2024 paper is updated to the journal version too.
 9. **`Examples`** in the public functions and any helper where an example clarifies use:
    1. They are runnable doctests.
    2. Use small, deterministic inputs.
