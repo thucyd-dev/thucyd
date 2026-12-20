@@ -199,7 +199,7 @@ To resume:
 
 ### B. Docstrings and hints (branch 12.01)
 - [x] 2. module docstrings
-- [ ] 3. public functions
+- [x] 3. public functions
 - [ ] 4. helpers
 - [ ] 5. py.typed
 - [ ] 6. ruff D; doctests
@@ -222,3 +222,5 @@ To resume:
 
 - 2026-12-20: author said go and confirmed the TestPyPI trusted publisher is set up.
 - Module docstrings: the two section banners inside `impl.py` were string expressions, not docstrings; they are now `#` comment banners.
+- Type hints: `E` and `Eor` are `NDArray[Any]`, not `NDArray[np.floating]`, because the README passes an integer `E` and `Eor` keeps the dtype of `E`. `sign_flip_vector` from `orient_eigenvectors` is `NDArray[Any]`: floats from `arcsin`, integers from `arctan2`.
+- `generate_oriented_eigenvectors`: the code comments that cite equations (3) and (4) of its Notes were swapped; they now match.
