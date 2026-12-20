@@ -203,7 +203,7 @@ To resume:
 - [x] 4. helpers
 - [x] 5. py.typed
 - [x] 6. ruff D; doctests
-- [ ] 7. publish job
+- [x] 7. publish job
 - [ ] 8. CLAUDE.md conventions
 - [ ] Verification §9.1–5 done
 - [ ] MR into `master` (`Refs #12`), pipeline green, merged
@@ -229,3 +229,5 @@ To resume:
 - `py.typed`: hatchling ships it with no config change; `uv build` puts `thucyd/py.typed` in the wheel and the sdist.
 - ruff `D` (numpy convention) flagged only D202 (blank line after a function docstring); `ruff check --fix` removed those blank lines.
 - README doctest: each ```` ```python ```` block now ends with a blank line before the closing fence, so doctest doesn't read the fence as expected output. The README output already matched NumPy 2.5, so it is otherwise unchanged. The 2024 paper link now points at the journal version, with the arXiv preprint alongside.
+- Publish job: uv 0.11.32 supports GitLab trusted publishing natively, so the job runs `uv publish --trusted-publishing always` with no curl/mint-token step. Checked against the uv binary (it names GitLab CI/CD as a supported environment) and the source of `ambient-id` 0.0.11, the crate uv uses to find the token: on GitLab it reads `<AUDIENCE>_ID_TOKEN`, with the audience upper-cased. test.pypi.org's `/_/oidc/audience` returns `testpypi`, so the ID token is named **`TESTPYPI_ID_TOKEN`** (aud `testpypi`), not `PYPI_ID_TOKEN` as §6a.3 says; under that name uv would not find it. A future real-PyPI job would use `PYPI_ID_TOKEN` (aud `pypi`). The uv docs site and the uv repository on GitHub were not reachable from the session.
+- Publish job: `dependencies: []`, so it builds its own `dist/` rather than also downloading the build job's artifacts. The connector's `validate_ci_file` reported the CI file valid.
