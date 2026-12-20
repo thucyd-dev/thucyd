@@ -268,11 +268,11 @@ To resume:
 ### A. Prerequisites
 - [x] Issue #10 opened
 - [x] Branch `feature/issue-10.01` with this plan and `.claude/CLAUDE.md`
-- [ ] Author approves the plan and says go
+- [x] Author approves the plan and says go
 
 ### B. Setup
-- [ ] Repo cloned (cloud session or local)
-- [ ] `uv python install 3.12` works
+- [x] Repo cloned (cloud session or local)
+- [x] `uv python install 3.12` works
 - [ ] Docker daemon usable (`docker info`); if not, check 5 is done on another machine
 
 ### C. Commits (§12)
@@ -308,3 +308,6 @@ To resume:
 
 ### Notes
 <!-- deviations, blockers, pipeline URLs, commit SHAs -->
+
+- **Cloud session, 2026-12-20.** Commits are made with the GitLab connector (`add_commit`); the local checkout is reset to `origin/feature/issue-10.01` after each.
+- **Docker:** the daemon is not usable in the cloud session (`docker info` fails). Check D.5 is skipped here and left for a local machine.
