@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+#
+# Build, rebuild or upgrade the shared thucyd dev venv.
+#
+# usage: scripts/make-venv [--recreate] [--upgrade]
+#
+#   --recreate  delete the venv first and build it from scratch
+#   --upgrade   move every pin in uv.lock to the latest release, then sync
+#
+# The venv lives at ~/venvs/venv-thucyd and is shared by all checkouts.
+# thucyd is installed editable from the checkout that last ran this script.
+# A `venv` symlink in the checkout points at it.
+
+set -euo pipefail
+
+usage() {
+    sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+recreate=0
+upgrade=0
+for arg in "$@"; do
+    case "$arg" in
+        --recreate) recreate=1 ;;
+        --upgrade) upgrade=1 ;;
+        -h | --help) usage; exit 0 ;;
+        *) echo "make-venv: unknown option: $arg" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+if ! command -v uv > /dev/null 2>&1; then
+    echo "make-venv: uv is not installed. Install it with:" >&2
+    echo "  curl -LsSf https://astral.sh/uv/install.sh | sh" >&2
+    exit 1
+fi
+
+export UV_PROJECT_ENVIRONMENT="$HOME/venvs/venv-thucyd"
+export UV_PYTHON_PREFERENCE=only-managed
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$repo"
+
+if [ "$recreate" -eq 1 ]; then
+    rm -rf "$UV_PROJECT_ENVIRONMENT"
+fi
+mkdir -p "$(dirname "$UV_PROJECT_ENVIRONMENT")"
+
+if [ "$upgrade" -eq 1 ]; then
+    uv lock --upgrade
+    uv sync
+else
+    uv sync --locked
+fi
+
+ln -sfn "$UV_PROJECT_ENVIRONMENT" venv
+echo "make-venv: $UV_PROJECT_ENVIRONMENT ready; venv -> $(readlink venv)"
