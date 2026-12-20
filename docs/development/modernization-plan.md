@@ -273,7 +273,7 @@ To resume:
 ### B. Setup
 - [x] Repo cloned (cloud session or local)
 - [x] `uv python install 3.12` works
-- [ ] Docker daemon usable (`docker info`); if not, check 5 is done on another machine
+- [x] Docker daemon usable (`docker info`); if not, check 5 is done on another machine — after starting `dockerd` in the cloud session
 
 ### C. Commits (§12)
 - [x] 1. pyproject to PEP 621 + hatchling; drop setup.py, MANIFEST.in — `1513d27`
@@ -294,7 +294,7 @@ To resume:
 - [x] 2. pytest passes on 3.12 (21 passed, 1119 subtests)
 - [x] 3. `ruff check` + `ruff format --check` clean
 - [x] 4. `uv build` succeeds; wheel imports in a clean env
-- [ ] 5. `docker build` succeeds; pytest passes in the container — skipped, no Docker daemon in the cloud session
+- [x] 5. `docker build` succeeds; pytest passes in the container — on `master` at `726ef41`: 21 passed, Python 3.12.13, thucyd 0.2.7
 
 ### E. GitLab
 - [x] `.gitlab-ci.yml` passes `validate_ci_file`
@@ -310,7 +310,11 @@ To resume:
 <!-- deviations, blockers, pipeline URLs, commit SHAs -->
 
 - **Cloud session, 2026-12-20.** Commits are made with the GitLab connector (`add_commit`); the local checkout is reset to `origin/feature/issue-10.01` after each.
-- **Docker:** the daemon is not usable in the cloud session (`docker info` fails). Check D.5 is skipped here and left for a local machine.
+- **Docker (D.5, done after the merge on branch `feature/issue-10.02`).** At first no daemon was running in the cloud session, so D.5 was skipped. It was then run there against `master` at `726ef41`:
+  - `dockerd` starts when run as root.
+  - The image layers come from `pkg-containers.githubusercontent.com`, so that host was added to the cloud environment's allowed hosts.
+  - The session's TLS-intercepting proxy is not trusted inside the build, so the build used a sandbox-only copy of the `Dockerfile` that adds the proxy CA (`SSL_CERT_FILE`). The committed `Dockerfile` is unchanged and needs no change for builds outside that proxy.
+  - `docker run --rm thucyd` (default `CMD pytest`): 21 passed on Python 3.12.13, thucyd 0.2.7.
 - **Commits 2–8 have red pipelines (expected).** Until commit 9 the branch still ran the old conda CI, which runs the tests from the source tree without installing thucyd. From commit 2 on, `importlib.metadata.version("thucyd")` raises `PackageNotFoundError` there. Pipelines #26–#31 fail for that reason only; the new CI is green from commit 9 on ([#32](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223480329), [#33](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223483408), [#34](https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3223483960)).
 - **Commit 1 also drops `[tool.bumpversion]`.** It pointed at `setup.py`, which commit 1 deletes; `uv version` replaces it.
 - **Commit 6 (ruff format) is absent.** `ruff format` at 80 columns changed nothing, and the connector cannot make an empty commit.
