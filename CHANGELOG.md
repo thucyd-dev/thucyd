@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-20)
+
+Docstrings, type hints and the TestPyPI release job (issue #12). The library behaviour is unchanged.
+
+- numpy-style docstrings on every module and function, with array shapes, every returned value, raised errors and warnings, references and runnable examples. `arcsin` and `arctan2` are documented as equally valid methods for different purposes.
+- Precise type hints (`numpy.typing.NDArray`, `Literal`) and a `py.typed` marker, so type checkers and IDEs use them.
+- Doctests in the docstrings and the README example run under pytest; ruff checks docstrings (`D`, numpy convention).
+- CI job `publish-testpypi` publishes to TestPyPI with trusted publishing.
 
 Packaging, dev environment, lint and CI modernization (issue #10). The library code and its public API are unchanged.
 

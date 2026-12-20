@@ -206,10 +206,10 @@ To resume:
 - [x] 7. publish job
 - [x] 8. CLAUDE.md conventions
 - [x] Verification §9.1–5 done
-- [ ] MR into `master` (`Refs #12`), pipeline green, merged
+- [x] MR into `master` (`Refs #12`), pipeline green, merged
 
 ### C. Release (branch 12.02)
-- [ ] 9. version 0.3.0; CHANGELOG
+- [x] 9. version 0.3.0; CHANGELOG
 - [ ] MR into `master` (`Closes #12`), pipeline green, merged
 - [ ] `publish-testpypi` pipeline succeeded
 - [ ] 0.3.0 installed from TestPyPI and verified (§6c)
@@ -238,3 +238,5 @@ To resume:
   3. `eigen/__init__.py`: `__all__ = impl.__all__` uses the name `impl`, which the star import binds only implicitly.
 
   Iterating with `range(full_dim)` would clear 1–2, and `from . import impl` would clear 3.
+- MR !5 (https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/5): MR pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3224981802 green (lint, pytest 3.12/3.13/3.14 and 3.15, build, secret detection); merged as 9dd1e03 with a merge commit, and the source branch was deleted. Commits on 12.01: 6cd7bb6, 404b1db, 1a31c56, 8b35789, 0ef2e96, 4ccde1b, 5fedd1a.
+- 0.3.0: `uv version --bump minor` also updated the `thucyd` entry in `uv.lock`. The CHANGELOG heading carries today's date (2026-12-20). The recipe's `sha256` still belongs to 0.2.7 until the PyPI release.
