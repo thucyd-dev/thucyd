@@ -1,12 +1,15 @@
-"""
--------------------------------------------------------------------------------
+"""Reference implementation of consistently oriented eigenvectors.
 
-Implementation of the theory of consistently oriented eigenvectors.
+This module implements the theory of Damask (2020) and Damask (2024): an
+eigenvector matrix is oriented with sign flips so that it equals a rotation
+of the identity, and the rotation is recorded as an upper-triangular matrix
+of Givens angles. It is a reference implementation against which performant
+implementations can be compared.
 
-This is a reference implementation against which performant implementations
-can be compared.
-
--------------------------------------------------------------------------------
+The public functions are `orient_eigenvectors` and
+`generate_oriented_eigenvectors`. The remaining functions are helpers for the
+two orientation methods (``"arcsin"`` and ``"arctan2"``), the Givens-rotation
+construction, the eigenvalue sort and the eigenvalue input handling.
 """
 
 import warnings
@@ -20,11 +23,9 @@ __all__ = [
 ]
 
 
-"""
--------------------------------------------------------------------------------
-Orientation code
--------------------------------------------------------------------------------
-"""
+# -----------------------------------------------------------------------------
+# Orientation code
+# -----------------------------------------------------------------------------
 
 
 # noinspection SpellCheckingInspection,PyPep8Naming
@@ -688,11 +689,9 @@ def handle_eigenvalue_input(E: np.ndarray) -> tuple[np.ndarray, bool]:
     return (E, True) if E.ndim == 1 else (np.diag(E), False)
 
 
-"""
--------------------------------------------------------------------------------
-Rotation generator code
--------------------------------------------------------------------------------
-"""
+# -----------------------------------------------------------------------------
+# Rotation generator code
+# -----------------------------------------------------------------------------
 
 
 # noinspection SpellCheckingInspection,PyPep8Naming

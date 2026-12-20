@@ -194,11 +194,11 @@ To resume:
 ### A. Prerequisites
 - [x] Issue #12 opened
 - [x] 1. Plan on the branch; CLAUDE.md points at it
-- [ ] Author says go
-- [ ] Author set up the TestPyPI trusted publisher (§6a.6); not needed until §6c
+- [x] Author says go
+- [x] Author set up the TestPyPI trusted publisher (§6a.6); not needed until §6c
 
 ### B. Docstrings and hints (branch 12.01)
-- [ ] 2. module docstrings
+- [x] 2. module docstrings
 - [ ] 3. public functions
 - [ ] 4. helpers
 - [ ] 5. py.typed
@@ -219,3 +219,6 @@ To resume:
 
 ### Notes
 <!-- decisions, type-checker leftovers, pipeline URLs, TestPyPI URL, commit SHAs -->
+
+- 2026-12-20: author said go and confirmed the TestPyPI trusted publisher is set up.
+- Module docstrings: the two section banners inside `impl.py` were string expressions, not docstrings; they are now `#` comment banners.
