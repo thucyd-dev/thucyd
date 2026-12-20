@@ -9,8 +9,9 @@ can be compared.
 -------------------------------------------------------------------------------
 """
 
-import numpy as np
 import warnings
+
+import numpy as np
 
 # define API exposure
 __all__ = [
