@@ -47,7 +47,7 @@ def mock_eigenvectors(full_dim: int) -> np.ndarray:
         pytest.param(np.diag(np.arange(7)), False, id="matrix"),
     ],
 )
-def test_hangle_eigenvalue_input_cases(E, expect_vector):
+def test_handle_eigenvalue_input_cases(E, expect_vector):
     """
     Tests that a vector is returned regardless of whether a vector
     or matrix is passed.
@@ -84,7 +84,7 @@ def test_sort_eigenvectors_are_descending_for_nonequal_eigenvalues(dim):
 
     # validate sort is descending on abs(E)
     e_abs = np.fabs(Esort)
-    assert np.all(np.array(e_abs[i] >= e_abs[i + 1] for i in range(dim)))
+    assert np.all(e_abs[:-1] >= e_abs[1:])
 
     # validate sort vector is as expected
     answer = np.argsort(np.fabs(E))[::-1]
