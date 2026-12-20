@@ -138,11 +138,11 @@ To resume:
 - [x] 9. CHANGELOG and CLAUDE.md
 
 ### D. Verification (§7)
-- [ ] 1. pytest passes on 3.12
-- [ ] 2. coverage at least the baseline; mapping table under Notes
-- [ ] 3. ruff clean with PT
-- [ ] 4. no `unittest` left in tests/
-- [ ] 5. sensitivity check of the fixed sort assertion done
+- [x] 1. pytest passes on 3.12
+- [x] 2. coverage at least the baseline; mapping table under Notes
+- [x] 3. ruff clean with PT
+- [x] 4. no `unittest` left in tests/
+- [x] 5. sensitivity check of the fixed sort assertion done
 
 ### E. GitLab
 - [ ] Branch pipeline green
@@ -161,3 +161,50 @@ To resume:
 - 21 tests, all passing.
 - `src/thucyd/eigen/impl.py`: 123 statements, 0 missed; 40 branches, 0 partial. Line 100 %, branch 100 %.
 - TOTAL: 129 statements, 40 branches, 100 %.
+
+**After the conversion** (`fdadac6`, Python 3.12.3): 325 test cases from 21 test functions, all passing. `impl.py` line 100 %, branch 100 % (= baseline). `ruff check` and `ruff format --check` clean with `PT`; `grep -rn unittest tests/` finds nothing; `uv lock --check` passes.
+
+**Mapping** (old `TestEigenImpl` method → new function, number of cases). Names are unchanged except the typo fix.
+
+| Old method | New function | Cases |
+|---|---|---|
+| `test_hangle_eigenvalue_input_cases` | `test_handle_eigenvalue_input_cases` | 2 |
+| `test_sort_eigenvectors_are_descending_for_nonequal_eigenvalues` | same | 1 |
+| `test_sort_eigenvectors_are_unalterned_for_equal_eigenvalues` | same | 19 |
+| `test_make_givens_rotation_matrix_in_subspace_across_cursors` | same | 1 |
+| `test_construct_subspace_rotation_matrix_matches_sweep_expectation` | same | 19 |
+| `test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_eq_inv_sqrt_n` | same | 19 |
+| `test_solve_rotation_angles_in_subdimension_via_arctan2_for_irreducible_dimension` | same | 19 |
+| `test_solve_rotation_angles_in_subdimension_via_arctan2_for_vcol_with_trailing_zeros` | same | 18 |
+| `test_solve_rotation_angles_in_subdimension_via_arctan2_with_interstitial_zeros` | same | 52 |
+| `test_solve_rotation_angles_in_subdimension_via_arctan2_over_sequence_of_entry_signs` | same | 17 |
+| `test_solve_rotation_angles_in_subdimension_via_arcsin_for_const_vcol` | same | 1 |
+| `test_reduce_dimension_by_one_from_full_space` | same | 19 |
+| `test_reduce_dimension_by_one_across_all_reducible_subspaces` | same | 19 |
+| `test_orient_eigenvectors_via_arctan2_method_for_return_results` | same | 38 |
+| `test_orient_eigenvectors_via_arcsin_method_for_expected_sign_flips_over_dimensions` | same | 19 |
+| `test_orient_eigenvectors_via_arcsin_method_when_sign_flips_are_forced` | same | 19 |
+| `test_orient_eigenvectors_warns_on_eval_matrix_interface` | same | 2 |
+| `test_orient_eigenvectors_errors_on_unknown_method` | same | 1 |
+| `test_orient_eigenvectors_executes_with_known_methods` | same | 2 |
+| `test_generate_oriented_eigenvectors_over_dimensions` | same | 19 |
+| `test_generate_oriented_eigenvectors_kth_over_dimensions` | same | 19 |
+
+**Seeds.**
+
+- `..._unalterned_for_equal_eigenvalues`: one stream over 19 dimensions became 19 cases seeded `np.random.seed(SEED + dim)` with `SEED = 1`. The inputs changed; every case passes.
+- `..._descending_for_nonequal_eigenvalues`: a single case (`dim=2`), so no stream is split; it keeps `np.random.seed(1)` and its original data.
+
+**Sensitivity check.** With `[::-1]` removed from the `argsort` in `impl.sort_eigenvectors` (locally, not committed), the fixed assertion `np.all(e_abs[:-1] >= e_abs[1:])` fails; with the library restored, it passes.
+
+**Deviations from the plan.**
+
+1. Commits 3 and 5 are one commit (`1f3a1c9`): without the `TestCase` class, `assertRaises` / `assertWarns` have nowhere to live, so splitting them leaves the file broken. Commit 4 stays separate.
+2. Loops without `subTest` over dimension are parametrized too, for one consistent style. Loops whose steps depend on the previous step (cursor loops in the reduce, sign-flip-forcing and kth tests) stay inside the case, with `err_msg` / assert messages naming the step.
+3. The interstitial-zeros test's three nested-loop blocks (1, 2, 3 defects) are one body over `itertools.combinations`, parametrized by `(n_defect, full_dim)`. It covers the same vectors in the same order, over the same dimension ranges (3..20 for one defect, 4..20 for two and three).
+4. A `mock_eigenvectors(full_dim)` fixture builds the QR mock basis shared by eight tests (rule 3.7). No `conftest.py`.
+5. `E501` stays in the `tests/**` ignores: long test names and kept docstring lines exceed 80 columns and ruff format cannot wrap them.
+6. The stale `pytest` comment in `pyproject.toml` ("collects the unittest.TestCase classes as-is") is now just "test runner".
+7. The CLAUDE.md "Active work" section is left pointing at this plan, as was done for issue #10.
+
+**Commits:** `b542056` baseline · `1f3a1c9` functions/asserts/raises-warns · `0fc7093` parametrize · `c8cf28c` fixes · `30caefd` remove `__init__.py` · `4688057` ruff PT · `fdadac6` CHANGELOG/CLAUDE.md.
