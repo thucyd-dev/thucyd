@@ -9,7 +9,7 @@ Unit tests for the .impl module of thucyd.eigen.
 import unittest
 import numpy as np
 
-from src.thucyd.eigen import impl
+from thucyd.eigen import impl
 
 np.set_printoptions(precision=3, suppress=True)
 
