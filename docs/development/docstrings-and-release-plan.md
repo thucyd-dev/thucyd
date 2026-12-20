@@ -201,7 +201,7 @@ To resume:
 - [x] 2. module docstrings
 - [x] 3. public functions
 - [x] 4. helpers
-- [ ] 5. py.typed
+- [x] 5. py.typed
 - [ ] 6. ruff D; doctests
 - [ ] 7. publish job
 - [ ] 8. CLAUDE.md conventions
@@ -226,3 +226,4 @@ To resume:
 - `generate_oriented_eigenvectors`: the code comments that cite equations (3) and (4) of its Notes were swapped; they now match.
 - Helper docstrings: corrected the existing ones where they disagreed with the code. `sort_eigenvectors` listed its returns in the wrong order; `handle_eigenvalue_input` omitted the `is_vector` flag; the angle solvers match the elements of `Vcol` at and *below* `cursor` (was "above"). `solve_rotation_angles_in_subdimension_via_arcsin` is not called by either orientation method (both use the arctan2 solver); its docstring says so, and the code is unchanged.
 - Literal ASCII diagrams in Notes are kept as `::` literal blocks; LaTeX appears only in `.. math::` blocks.
+- `py.typed`: hatchling ships it with no config change; `uv build` puts `thucyd/py.typed` in the wheel and the sdist.
