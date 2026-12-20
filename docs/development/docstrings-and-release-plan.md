@@ -204,8 +204,8 @@ To resume:
 - [x] 5. py.typed
 - [x] 6. ruff D; doctests
 - [x] 7. publish job
-- [ ] 8. CLAUDE.md conventions
-- [ ] Verification §9.1–5 done
+- [x] 8. CLAUDE.md conventions
+- [x] Verification §9.1–5 done
 - [ ] MR into `master` (`Refs #12`), pipeline green, merged
 
 ### C. Release (branch 12.02)
@@ -231,3 +231,10 @@ To resume:
 - README doctest: each ```` ```python ```` block now ends with a blank line before the closing fence, so doctest doesn't read the fence as expected output. The README output already matched NumPy 2.5, so it is otherwise unchanged. The 2024 paper link now points at the journal version, with the arXiv preprint alongside.
 - Publish job: uv 0.11.32 supports GitLab trusted publishing natively, so the job runs `uv publish --trusted-publishing always` with no curl/mint-token step. Checked against the uv binary (it names GitLab CI/CD as a supported environment) and the source of `ambient-id` 0.0.11, the crate uv uses to find the token: on GitLab it reads `<AUDIENCE>_ID_TOKEN`, with the audience upper-cased. test.pypi.org's `/_/oidc/audience` returns `testpypi`, so the ID token is named **`TESTPYPI_ID_TOKEN`** (aud `testpypi`), not `PYPI_ID_TOKEN` as §6a.3 says; under that name uv would not find it. A future real-PyPI job would use `PYPI_ID_TOKEN` (aud `pypi`). The uv docs site and the uv repository on GitHub were not reachable from the session.
 - Publish job: `dependencies: []`, so it builds its own `dist/` rather than also downloading the build job's artifacts. The connector's `validate_ci_file` reported the CI file valid.
+- Verification §9.1–5 (Python 3.12, NumPy 2.5.5): 332 tests pass, including the doctests and the README; `ruff check` and `ruff format --check` pass; the wheel contains `thucyd/py.typed`; in a fresh venv, `help(thucyd.eigen.orient_eigenvectors)` shows the full docstring (138 lines, through References and Examples). Coverage is 100% (statements and branches).
+- Type checker (`uvx mypy --python-executable .venv/bin/python src/thucyd`, mypy 2.5.0): one annotation error, fixed (a local `angles_col` in `reduce_dimension_by_one` now carries its annotation). Three remain, none an annotation error, left because fixing them would change code:
+  1. `impl.py`, `orient_eigenvectors_via_arcsin_method`: `cursor` comes from `np.arange`, so `reduce_dimension_by_one` gets a NumPy integer where its hint says `int`.
+  2. `impl.py`, `generate_oriented_eigenvectors`: `cursor` is an `int` in one branch and a NumPy integer, from `np.arange`, in the other.
+  3. `eigen/__init__.py`: `__all__ = impl.__all__` uses the name `impl`, which the star import binds only implicitly.
+
+  Iterating with `range(full_dim)` would clear 1–2, and `from . import impl` would clear 3.

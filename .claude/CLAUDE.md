@@ -33,6 +33,23 @@ progress checklist are in `docs/development/docstrings-and-release-plan.md` on b
   checkouts share that one venv.
 - Stay conda-forge compatible: pure Python (`noarch`), runtime dependencies available on
   conda-forge, uv dev-only.
+- Docstrings are numpy style, checked by ruff `D` (numpy convention), on every module,
+  function and private helper in `src/`: an imperative one-line summary of at most 80
+  characters, `name : type` parameters with array shapes, one `Returns` entry per tuple
+  element, and `Raises` / `Warns` for what the function raises itself. LaTeX goes only in
+  `.. math::` blocks. `Examples` are doctests: pytest runs `--doctest-modules` over `src` and
+  the README's Python example.
+- Type hints use `numpy.typing.NDArray[...]` with a dtype and `typing.Literal` for string
+  options; no bare `tuple` returns. `src/thucyd/py.typed` ships in the wheel.
+
+## Release
+
+- Bump with `uv version --bump ...`, rename the CHANGELOG's **Unreleased** heading, and set
+  the version in `conda-forge.recipe/meta.yaml` (its `sha256` is filled in at the PyPI release).
+- TestPyPI: start a pipeline on `master` with `PUBLISH=testpypi` (API or web). The
+  `publish-testpypi` job publishes with trusted publishing; no tokens are stored.
+- A version uploaded to TestPyPI or PyPI can never be uploaded again.
+- The author creates the git tag.
 
 ## Git
 
