@@ -5,9 +5,9 @@ conda-forge (secondary). See the two papers cited in the README for the theory.
 
 ## Active work
 
-Issue #10 modernizes packaging, the dev environment, lint and CI. The plan and its progress
-checklist are in `docs/development/modernization-plan.md` on branch `feature/issue-10.01`.
-Resume from the first unticked item in §13 of the plan.
+Issue #11 converts the tests from unittest to native pytest. The plan and its progress
+checklist are in `docs/development/pytest-conversion-plan.md` on branch `feature/issue-11.01`.
+Resume from the first unticked item in §8 of the plan.
 
 ## Package Structure
 
