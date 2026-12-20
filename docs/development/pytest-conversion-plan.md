@@ -133,7 +133,7 @@ To resume:
 - [x] 4. parametrize
 - [x] 5. raises / warns idioms (combined with 3)
 - [x] 6. vacuous assertion and typo fixes
-- [ ] 7. remove tests/__init__.py files
+- [x] 7. remove tests/__init__.py files
 - [ ] 8. ruff PT rules and ignores
 - [ ] 9. CHANGELOG and CLAUDE.md
 
