@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "thucyd"
-version = "0.3.0"
+version = "1.0.0"
 description = "Reference library for advanced eigenanalysis."
 readme = "README.md"
 license = "Apache-2.0"
@@ -15,7 +15,7 @@ authors = [{ name = "Jay Damask", email = "jaydamask@buell-lane-press.co" }]
 requires-python = ">=3.12"
 keywords = ["eigenanalysis"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -44,6 +44,10 @@ dev = [
 [tool.ruff]
 line-length = 80                 # matches the former [tool.black] line-length
 target-version = "py312"
+
+[tool.ruff.format]
+# Plans under docs/development quote code as written, with wide comments.
+exclude = ["docs/development/*.md"]
 
 [tool.ruff.lint]
 select = [
