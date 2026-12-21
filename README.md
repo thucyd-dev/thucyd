@@ -1,10 +1,10 @@
-<img src="https://gitlab.com/thucyd-dev/thucyd/raw/master/images/thucyd-tile-logo.1500px.png" alt="thucyd-logo" height="150">
+<img src="https://gitlab.com/thucyd-dev/thucyd/raw/main/images/thucyd-tile-logo.1500px.png" alt="thucyd-logo" height="150">
 
 # Advanced Eigenanalysis
 
-[![pipeline status](https://gitlab.com/thucyd-dev/thucyd/badges/master/pipeline.svg)](https://gitlab.com/thucyd-dev/thucyd/pipelines)
-[![coverage report](https://gitlab.com/thucyd-dev/thucyd/badges/master/coverage.svg)](https://gitlab.com/thucyd-dev/thucyd/commits/master)
-[![license](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://gitlab.com/thucyd-dev/thucyd/blob/master/LICENSE)
+[![pipeline status](https://gitlab.com/thucyd-dev/thucyd/badges/main/pipeline.svg)](https://gitlab.com/thucyd-dev/thucyd/pipelines)
+[![coverage report](https://gitlab.com/thucyd-dev/thucyd/badges/main/coverage.svg)](https://gitlab.com/thucyd-dev/thucyd/commits/main)
+[![license](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://gitlab.com/thucyd-dev/thucyd/blob/main/LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![python versions](https://img.shields.io/badge/py-%3E%3D3.12-blue)](https://pypi.python.org/pypi/thucyd)
 [![numpy](https://img.shields.io/badge/numpy-blue)](https://www.numpy.org/)

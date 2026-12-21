@@ -31,7 +31,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://gitlab.com/thucyd-dev/thucyd"
-Changelog = "https://gitlab.com/thucyd-dev/thucyd/-/blob/master/CHANGELOG.md"
+Changelog = "https://gitlab.com/thucyd-dev/thucyd/-/blob/main/CHANGELOG.md"
 Issues = "https://gitlab.com/thucyd-dev/thucyd/-/issues"
 
 [dependency-groups]
