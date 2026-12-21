@@ -45,15 +45,39 @@ A quick example call to the `eigen` subpackage would be
 >>> import numpy as np
 >>> V = np.eye(3).dot(np.diag([1., -1., 1.]))
 >>> E = np.arange(3)[::-1]
->>> Vor, Eor, signs, thetas, _ = thucyd.eigen.orient_eigenvectors(V, E)
->>> Vor
+>>> result = thucyd.eigen.orient_eigenvectors(V, E)
+>>> result.V
 array([[1., 0., 0.],
        [0., 1., 0.],
        [0., 0., 1.]])
->>> signs
+>>> result.sign_flips
 array([ 1., -1.,  1.])
+>>> result.method
+'arcsin'
 
 ```
+
+`orient_eigenvectors` returns an `OrientedEigensystem`, a frozen dataclass whose fields are read by name: `V`, `E`, `sign_flips`, `angles_matrix`, `sort_indices` and `method`. `thucyd.eigen.generate_oriented_eigenvectors(result.angles_matrix)` rebuilds `result.V` from the angles.
+
+
+## Orientation Methods
+
+`orient_eigenvectors` offers two methods, selected with `method=`. They are equally valid and serve different purposes: `arcsin`, the default, is principally for temporally sequential regressions, and its angles span [-π/2, π/2]; `arctan2` is for temporally sequential covariance analysis, and its angles span [-π, π].
+
+
+## Upgrading from 0.x
+
+In 1.0.0, `orient_eigenvectors` returns an `OrientedEigensystem` instead of a 5-tuple, and the result can no longer be unpacked by position. Read the fields by name:
+
+| 0.x tuple position | 1.0 field |
+|---|---|
+| 0 `Vor` | `V` |
+| 1 `Eor` | `E` |
+| 2 `sign_flip_vector` | `sign_flips` |
+| 3 `theta_matrix` | `angles_matrix` |
+| 4 `sort_indices` | `sort_indices` |
+
+The new `method` field records which method produced the result. For example, `Vor, Eor, signs, thetas, _ = orient_eigenvectors(V, E)` becomes `result = orient_eigenvectors(V, E)`, then `result.V`, `result.E`, `result.sign_flips` and `result.angles_matrix`.
 
 
 ## Package Dependency

@@ -20,6 +20,7 @@ stages:
   - build
   - security
   - publish
+  - release
 
 variables:
   UV_VERSION: "0.11.32"          # also pinned in Dockerfile
@@ -124,3 +125,80 @@ publish-testpypi:
     - >
       uv publish --trusted-publishing always
       --publish-url https://test.pypi.org/legacy/
+
+# Publish to PyPI with trusted publishing (no stored tokens). Identical to
+# publish-testpypi except for the environment, the ID token (audience
+# "pypi", so uv reads PYPI_ID_TOKEN), the PUBLISH value and the index:
+# with no --publish-url, uv publishes to pypi.org.
+publish-pypi:
+  extends: .uv
+  stage: publish
+  environment: pypi
+  id_tokens:
+    PYPI_ID_TOKEN:
+      aud: pypi
+  rules:
+    - if: >-
+        $PUBLISH == "pypi" &&
+        $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH &&
+        ($CI_PIPELINE_SOURCE == "api" || $CI_PIPELINE_SOURCE == "web")
+  dependencies: []               # build here, not from the build job's dist/
+  script:
+    - uv build
+    - uv publish --trusted-publishing always
+
+# Read the version and its CHANGELOG section for the release job, whose
+# glab image has no uv. VERSION goes on as a dotenv variable and the notes
+# as a file.
+release-notes:
+  extends: .uv
+  stage: publish
+  rules:
+    - if: >-
+        $PUBLISH == "pypi" &&
+        $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH &&
+        ($CI_PIPELINE_SOURCE == "api" || $CI_PIPELINE_SOURCE == "web")
+  dependencies: []
+  script:
+    - VERSION="$(uv version --short)"
+    - echo "VERSION=$VERSION" > release.env
+    - >
+      awk -v heading="## $VERSION "
+      'index($0, heading) == 1 { found = 1; next };
+      found && /^## / { exit }; found { print }'
+      CHANGELOG.md > release-notes.md
+    - test -s release-notes.md   # fail if the CHANGELOG has no section
+    - cat release.env release-notes.md
+  artifacts:
+    paths:
+      - release-notes.md
+    reports:
+      dotenv: release.env
+
+# Create the thucyd-$VERSION tag at the published commit and its GitLab
+# Release, only after the PyPI upload succeeds. The release keyword runs
+# glab with the job token.
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  needs:
+    - job: publish-pypi
+    - job: release-notes
+      artifacts: true
+  rules:
+    - if: >-
+        $PUBLISH == "pypi" &&
+        $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH &&
+        ($CI_PIPELINE_SOURCE == "api" || $CI_PIPELINE_SOURCE == "web")
+  script:
+    - echo "Releasing thucyd $VERSION at $CI_COMMIT_SHA"
+  release:
+    tag_name: thucyd-$VERSION
+    ref: $CI_COMMIT_SHA
+    name: thucyd $VERSION
+    description: ./release-notes.md
+    assets:
+      links:
+        - name: thucyd $VERSION on PyPI
+          url: https://pypi.org/project/thucyd/$VERSION/
+          link_type: package

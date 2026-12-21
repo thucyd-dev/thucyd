@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.0.0 (2026-12-21)
+
+The public result of `orient_eigenvectors` is a named, frozen dataclass instead of a 5-tuple, so fields can be added or reordered later without breaking callers (issue #13). The algorithms and the internal functions are unchanged.
+
+### Breaking
+
+`orient_eigenvectors` returns an `OrientedEigensystem` instead of a tuple. The result can no longer be unpacked by position; read its fields by name:
+
+| 0.x tuple position | 1.0 field |
+|---|---|
+| 0 `Vor` | `V` |
+| 1 `Eor` | `E` |
+| 2 `sign_flip_vector` | `sign_flips` |
+| 3 `theta_matrix` | `angles_matrix` |
+| 4 `sort_indices` | `sort_indices` |
+
+Before (0.x):
+
+```python
+Vor, Eor, signs, thetas, _ = thucyd.eigen.orient_eigenvectors(V, E)
+R = thucyd.eigen.generate_oriented_eigenvectors(thetas)
+```
+
+After (1.0):
+
+```python
+result = thucyd.eigen.orient_eigenvectors(V, E)
+Vor, signs = result.V, result.sign_flips
+R = thucyd.eigen.generate_oriented_eigenvectors(result.angles_matrix)
+```
+
+`OrientedEigensystem` is frozen (fields cannot be reassigned), keyword-only, slotted, and compares by identity.
+
+### Added
+
+- The `method` field records which method (`"arcsin"` or `"arctan2"`) produced the result.
+- `OrientedEigensystem` is exported from `thucyd.eigen`.
+- CI job `publish-pypi` publishes to PyPI with trusted publishing, and a `release` job creates the `thucyd-<version>` tag and its GitLab Release.
+
+### Changed
+
+- The two methods are described as equally valid, for different purposes: `arcsin` is principally for temporally sequential regressions, and `arctan2` is for temporally sequential covariance analysis.
+- Development status is Production/Stable (was Beta).
+
+
 ## 0.3.0 (2026-12-20)
 
 Docstrings, type hints and the TestPyPI release job (issue #12). The library behaviour is unchanged.

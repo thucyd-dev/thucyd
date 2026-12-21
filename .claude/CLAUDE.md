@@ -5,12 +5,15 @@ conda-forge (secondary). See the two papers cited in the README for the theory.
 
 ## Active work
 
-None. Issue #12 (docstrings, type hints, 0.3.0 on TestPyPI) is done; its decisions and the
-follow-ups for the real PyPI release are in §10 of `docs/development/docstrings-and-release-plan.md`.
+Issue #13 replaces the 5-tuple returned by `orient_eigenvectors` with a dataclass and releases
+1.0.0 to TestPyPI and PyPI. The plan and its progress checklist are in
+`docs/development/dataclass-1.0-plan.md` on branch `feature/issue-13.01`. Resume from the first
+unticked item in §11 of the plan.
 
 ## Package Structure
 
-- `src/thucyd/eigen/` — `orient_eigenvectors`, `generate_oriented_eigenvectors` and their
+- `src/thucyd/eigen/` — `orient_eigenvectors`, `generate_oriented_eigenvectors`, the
+  `OrientedEigensystem` result type (`types.py`) and their
   implementation (`impl.py`)
 - `tests/` — mirrors `src/`
 
@@ -40,6 +43,9 @@ follow-ups for the real PyPI release are in §10 of `docs/development/docstrings
   the README's Python example.
 - Type hints use `numpy.typing.NDArray[...]` with a dtype and `typing.Literal` for string
   options; no bare `tuple` returns. `src/thucyd/py.typed` ships in the wheel.
+- Public API results are frozen, keyword-only dataclasses
+  (`@dataclass(frozen=True, kw_only=True, slots=True, eq=False)`) in `src/thucyd/eigen/types.py`,
+  read by field name; no tuple behaviour. Internal helpers may return tuples.
 
 ## Release
 
