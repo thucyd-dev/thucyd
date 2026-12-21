@@ -5,8 +5,10 @@ conda-forge (secondary). See the two papers cited in the README for the theory.
 
 ## Plans
 
-Each issue's plan lives in `docs/development/<name>-plan.md`, with its own progress checklist.
-This file holds only lasting conventions.
+Each issue's plan lives only on its feature branch, in `docs/development/<name>-plan.md`, with its
+own progress checklist. Before the MR merges, the plan's Notes are posted as a comment on the
+issue and the plan file is deleted, so `master` holds no plans. This file holds only lasting
+conventions.
 
 ## Package Structure
 

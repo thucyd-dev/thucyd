@@ -137,8 +137,7 @@ def orient_eigenvectors(
        doi:10.1007/s41060-020-00227-z.
     .. [2] Damask, J. (2024), "A consistently oriented basis for
        eigenanalysis: improved directional statistics", *International
-       Journal of Data Science and Analytics*, doi:10.1007/s41060-024-00570-5
-       (preprint arXiv:2402.08139).
+       Journal of Data Science and Analytics*, doi:10.1007/s41060-024-00570-5.
 
     Examples
     --------
@@ -979,8 +978,7 @@ def generate_oriented_eigenvectors(
        doi:10.1007/s41060-020-00227-z.
     .. [2] Damask, J. (2024), "A consistently oriented basis for
        eigenanalysis: improved directional statistics", *International
-       Journal of Data Science and Analytics*, doi:10.1007/s41060-024-00570-5
-       (preprint arXiv:2402.08139).
+       Journal of Data Science and Analytics*, doi:10.1007/s41060-024-00570-5.
 
     Examples
     --------
