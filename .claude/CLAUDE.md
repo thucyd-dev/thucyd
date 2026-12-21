@@ -5,10 +5,10 @@ conda-forge (secondary). See the two papers cited in the README for the theory.
 
 ## Plans
 
-Each issue's plan lives only on its feature branch, in `docs/development/<name>-plan.md`, with its
-own progress checklist. Before the MR merges, the plan's Notes are posted as a comment on the
-issue and the plan file is deleted, so `master` holds no plans. This file holds only lasting
-conventions.
+Each issue's plan lives only on its feature branch, in `docs/development/<name>-plan.md`, with
+its own progress checklist. Before the MR merges, the plan's Notes are posted as a comment on
+the issue and the plan file is deleted, so the default branch holds no plans. This file holds
+only lasting conventions.
 
 ## Package Structure
 
@@ -60,7 +60,7 @@ conventions.
 
 - Bump with `uv version --bump ...`, rename the CHANGELOG's **Unreleased** heading, and set
   the version in `conda-forge.recipe/meta.yaml` (its `sha256` is filled in at the PyPI release).
-- TestPyPI: start a pipeline on `master` with `PUBLISH=testpypi` (API or web). The
+- TestPyPI: start a pipeline on `main` with `PUBLISH=testpypi` (API or web). The
   `publish-testpypi` job publishes with trusted publishing; no tokens are stored.
 - A version uploaded to TestPyPI or PyPI can never be uploaded again.
 - The author creates the git tag.
@@ -69,5 +69,5 @@ conventions.
 
 - Work happens on branches named `feature/issue-NNN.MM`: `NNN` is the issue number and `MM` is a
   two-digit sequence for successive branches on the same issue (`01`, `02`, …).
-- Changes reach `master` only through an MR.
+- Changes reach `main`, the default branch, only through an MR.
 - Every commit message begins with the issue number: `issue #NNN: description`.

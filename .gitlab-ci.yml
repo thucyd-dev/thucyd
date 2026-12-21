@@ -103,7 +103,7 @@ secret_detection:
   stage: security
 
 # Publish to TestPyPI with trusted publishing (no stored tokens). Runs only
-# in a pipeline started on master through the API or web UI with
+# in a pipeline started on the default branch (main) through the API or web UI with
 # PUBLISH=testpypi; never on pushes or MRs. uv reads the GitLab ID token
 # from <AUDIENCE>_ID_TOKEN, so the token for audience "testpypi" must be
 # named TESTPYPI_ID_TOKEN.
