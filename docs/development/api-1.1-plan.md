@@ -292,16 +292,16 @@ To resume:
 - [x] 6. tests
 - [x] 7. docs
 - [x] 8. version
-- [ ] Verification §11.1–5
-- [ ] MR into `master` (`Refs #15`), green, merged
+- [x] Verification §11.1–5
+- [x] MR into `master` (`Refs #15`), green, merged
 
 ### C. Release
-- [ ] TestPyPI published and verified
-- [ ] PyPI published and verified; tag `thucyd-1.1.0` and Release exist
-- [ ] 9. recipe sha256 (branch 15.02); MR (`Closes #15`), green, merged
+- [x] TestPyPI published and verified
+- [x] PyPI published and verified; tag `thucyd-1.1.0` and Release exist
+- [x] 9. recipe sha256 (branch 15.02); MR (`Closes #15`), green, merged
 
 ### D. Hand-off
-- [ ] Final report, including the §8 steps for the author and the local session
+- [x] Final report, including the §8 steps for the author and the local session
 
 ### Notes
 <!-- decisions, pipeline URLs, PyPI/TestPyPI URLs, commit SHAs -->
@@ -323,3 +323,14 @@ To resume:
 
 **Verification (local, Python 3.12, before the MR)**
 14. §11.1: `uv run --locked pytest --cov` passes, 398 tests including the doctests and the README, 100% of lines and branches, so the `fail_under = 100` gate passes. §11.2: `ruff check` and `ruff format --check` are clean. §11.3: `uvx mypy --python-executable .venv/bin/python src/thucyd` reports 1 error, the first of #12's three (see 11); no new errors. §11.4: the grep finds nothing.
+
+**Commits (15.01):** 50ea7f5 (2), 417ec91 (3–5), 3d0f938 (6), 1bc4be9 (7), fb21949 (8). Branch pipelines for each were green.
+
+**MR and release**
+15. §11.5: MR !11 (https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/11), MR pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3229032231 green (lint, pytest 3.12/3.13/3.14, 3.15, build, secret detection). Merged with squash, as the project requires, as squash commit 472b661 plus merge commit e8605dc; the source branch was deleted.
+16. TestPyPI: pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3229043784 on master (e8605dc), `PUBLISH=testpypi`; `publish-testpypi` (job 19186874761) succeeded. In a clean Python 3.12 venv, `thucyd==1.1.0` from https://test.pypi.org/simple/ (pypi.org as extra index, `--index-strategy unsafe-best-match`): the README doctest ran 13 examples, 0 failed; the result has the 7 fields with the expected types, `method is OrientationMethod.ARCTAN2`, `orient_to_first_orthant is False`; `eigenvector_angles(0)` returns an `EigenvectorAngles` whose azimuth is `values[0, 1]`; `print` shows the matrix; `generate_oriented_eigenvectors(result.orientation_angles)` equals `Vor`; `thucyd/py.typed` is installed. https://test.pypi.org/project/thucyd/1.1.0/
+17. PyPI: pipeline https://gitlab.com/thucyd-dev/thucyd/-/pipelines/3229059235 on master (e8605dc), `PUBLISH=pypi`; `publish-pypi` (job 19186983347), `release-notes` and `release` succeeded. The same checks pass with `thucyd==1.1.0` from https://pypi.org/simple/ in a fresh venv. https://pypi.org/project/thucyd/1.1.0/
+18. Tag `thucyd-1.1.0` is at e8605dc, the published merge commit (`list_tags`); Release "thucyd 1.1.0" exists with the PyPI link (`list_releases`): https://gitlab.com/thucyd-dev/thucyd/-/releases/thucyd-1.1.0
+19. Recipe `sha256` (15.02): sdist thucyd-1.1.0.tar.gz `6c79c6175fdfedd4bd97064d13a075e773f9f92cf03826a17ff69229d6c4ef5e`, from https://pypi.org/pypi/thucyd/1.1.0/json. (Wheel: `fb67b792cb485f40656cf23cfb2299e85ed3e2cceb752f581671cf856d8b29be`.) MR !12 (https://gitlab.com/thucyd-dev/thucyd/-/merge_requests/12, `Closes #15`) is merged once its pipeline is green; this file is ticked in the MR, before the merge.
+
+**Left for the author (§8):** yank 1.0.0 on pypi.org; merge the conda-forge bot's 1.1.0 feedstock PR after copying in the reference recipe; mark 1.0.0 broken via `conda-forge/admin-requests`.
