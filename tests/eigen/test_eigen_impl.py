@@ -7,7 +7,6 @@ Unit tests for the .impl module of thucyd.eigen.
 """
 
 import itertools
-import warnings
 
 import numpy as np
 import pytest
@@ -38,25 +37,6 @@ def mock_eigenvectors(full_dim: int) -> np.ndarray:
     A[:, 0] = 1.0 / np.sqrt(full_dim)
     V, _ = np.linalg.qr(A)
     return V
-
-
-@pytest.mark.parametrize(
-    ("E", "expect_vector"),
-    [
-        pytest.param(np.ones(7), True, id="vector"),
-        pytest.param(np.diag(np.arange(7)), False, id="matrix"),
-    ],
-)
-def test_handle_eigenvalue_input_cases(E, expect_vector):
-    """
-    Tests that a vector is returned regardless of whether a vector
-    or matrix is passed.
-    """
-
-    E_handled, is_vector = impl.handle_eigenvalue_input(E)
-
-    assert E_handled.ndim == 1
-    assert is_vector == expect_vector
 
 
 # Only dimension 2 is checked: the original loop ran over `dims[:1]`.
@@ -759,35 +739,15 @@ def test_orient_eigenvectors_via_arcsin_method_when_sign_flips_are_forced(
         )
 
 
-@pytest.mark.parametrize("as_matrix", [True, False], ids=["matrix", "vector"])
-def test_orient_eigenvectors_warns_on_eval_matrix_interface(as_matrix):
-    """Tests that passing an eigenvalue matrix raises a warning"""
-
-    # setup
-    V_mtx = np.eye(4)
-    E_vec = np.arange(4)[::-1]
-    E_mtx = np.diag(E_vec)
-
-    if as_matrix:
-        # call to raise warning
-        with pytest.warns(FutureWarning):
-            impl.orient_eigenvectors(V_mtx, E_mtx)
-    else:
-        # call that does not raise warning
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", FutureWarning)
-            impl.orient_eigenvectors(V_mtx, E_vec)
-
-
 def test_orient_eigenvectors_errors_on_unknown_method():
-    """Tests that an unknown method raises a RuntimeError"""
+    """Tests that an unknown method raises a ValueError naming the methods"""
 
     # setup
     V = np.eye(4)
     E = np.arange(4)[::-1]
 
     # call to raise error
-    with pytest.raises(RuntimeError):
+    with pytest.raises(ValueError, match="'arcsin', 'arctan2'"):
         impl.orient_eigenvectors(V, E, method="unknown")
 
 
@@ -919,3 +879,23 @@ def test_generate_oriented_eigenvectors_kth_over_dimensions(
             assert fix(remaining_columns_norm) != 0.0, f"k {k}"
         else:
             assert fix(remaining_columns_norm) == 0.0, f"k {k}"
+
+
+@pytest.mark.parametrize(
+    ("V", "E", "match"),
+    [
+        pytest.param(
+            np.ones((3, 2)), np.ones(3), "2-D square", id="non-square-V"
+        ),
+        pytest.param(np.ones(3), np.ones(3), "2-D square", id="1-D-V"),
+        pytest.param(np.eye(3), np.eye(3), "vector of eigenvalues", id="2-D-E"),
+        pytest.param(
+            np.eye(3), np.ones(2), "lengths must match", id="length-mismatch"
+        ),
+    ],
+)
+def test_orient_eigenvectors_validates_inputs(V, E, match):
+    """Tests that malformed V or E raise a ValueError that says what is wrong"""
+
+    with pytest.raises(ValueError, match=match):
+        impl.orient_eigenvectors(V, E)
