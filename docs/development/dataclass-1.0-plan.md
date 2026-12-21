@@ -237,17 +237,17 @@ To resume:
 - [x] 5. README
 - [x] 6. publish-pypi and release jobs
 - [x] 7. version, CHANGELOG, recipe version, CLAUDE.md
-- [ ] Verification §10.1–5
-- [ ] MR into `master` (`Refs #13`), green, merged
+- [x] Verification §10.1–5
+- [x] MR into `master` (`Refs #13`), green, merged
 
 ### C. Release
-- [ ] `publish-testpypi` succeeded; 1.0.0 verified from TestPyPI
-- [ ] `publish-pypi` succeeded; 1.0.0 verified from PyPI
-- [ ] `release` job succeeded; tag `thucyd-1.0.0` and GitLab Release verified
-- [ ] 8. recipe sha256 (branch 13.02); MR (`Closes #13`), green, merged
+- [x] `publish-testpypi` succeeded; 1.0.0 verified from TestPyPI
+- [x] `publish-pypi` succeeded; 1.0.0 verified from PyPI
+- [x] `release` job succeeded; tag `thucyd-1.0.0` and GitLab Release verified
+- [x] 8. recipe sha256 (branch 13.02); MR (`Closes #13`), green, merged
 
 ### D. Hand-off
-- [ ] Final report: what changed, decisions, and what's left for the author (the feedstock PR)
+- [x] Final report: what changed, decisions, and what's left for the author (the feedstock PR)
 
 ### Notes
 <!-- decisions, pipeline URLs, TestPyPI/PyPI URLs, commit SHAs -->
@@ -265,3 +265,13 @@ To resume:
 10. CHANGELOG date: 2026-12-21.
 
 **Commits (13.01):** bdd45e9 (2), ac3f512 + bb662db (3), 1b27ca4 (4), 8cf3533 (5), f5abffe (6), 8ef652c (7).
+
+**Verification and release**
+11. §10.1–4 passed locally on 3.12 (352 tests including doctests and the README, 100% lines and branches; ruff clean; mypy: the three #12 errors only; no "tracking eigenvector orientation"). §10.5: MR !8 pipeline 90 green (lint, pytest 3.12/3.13/3.14, 3.15, build, secret detection).
+12. **Squash, by the author's decision.** The project now requires squashing on merge (MR !8 was refused with "This project requires squashing commits when merge requests are accepted"; the #12 MRs merged unsquashed). The author said to use squash commits and drop §2.1.4's "not squash". !8 merged as squash commit af917e5 plus merge commit 3c5dfae; the source branch was deleted.
+13. TestPyPI: pipeline 3226147326 on master (3c5dfae), `PUBLISH=testpypi`; `publish-testpypi` succeeded. Installed in a clean venv from https://test.pypi.org/simple/ (pypi.org as extra index, `--index-strategy unsafe-best-match`): README doctest 8 examples, 0 failed; `OrientedEigensystem` with the six fields; `py.typed` present.
+14. PyPI: pipeline 3226159765 on master (3c5dfae), `PUBLISH=pypi`; `publish-pypi`, `release-notes` and `release` succeeded; trusted publishing worked first time. `uv pip install thucyd==1.0.0` from pypi.org in a fresh venv: same checks pass. https://pypi.org/project/thucyd/1.0.0/
+15. Tag `thucyd-1.0.0` is at 3c5dfae, the published merge commit; Release "thucyd 1.0.0" has the CHANGELOG 1.0.0 section as notes and the PyPI link: https://gitlab.com/thucyd-dev/thucyd/-/releases/thucyd-1.0.0
+16. Recipe `sha256` (13.02): sdist thucyd-1.0.0.tar.gz `a1af1b5dde38193a928fa83428fdc7ac6a9daa1d22001541da5becb1d845bc99`, from https://pypi.org/pypi/thucyd/1.0.0/json.
+
+**Left for the author:** the conda-forge feedstock PR for 1.0.0, with the one-time hatchling / `python_min` edit (§8.3).

@@ -8,7 +8,7 @@ package:
 
 source:
   url: "https://pypi.io/packages/source/{{ name[0] }}/{{ name }}/{{ name }}-{{ version }}.tar.gz"
-  sha256: "312a56594d6c3f75e2b4afe97524ec46dfe759e61691cb101316a4dac12d490c"
+  sha256: "a1af1b5dde38193a928fa83428fdc7ac6a9daa1d22001541da5becb1d845bc99"
 
 build:
   number: 0
