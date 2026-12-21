@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "thucyd"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reference library for advanced eigenanalysis."
 readme = "README.md"
 license = "Apache-2.0"
@@ -65,9 +65,9 @@ select = [
 convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
-# The library code is unchanged in issue #10. The FutureWarning in
-# impl.py keeps its released stacklevel until the 1.0.0 changes.
-"src/thucyd/eigen/impl.py" = ["B028"]
+# The named array types are TypeAlias assignments, not PEP 695 `type`
+# statements, so that at runtime each is the plain NDArray[...] it names.
+"src/thucyd/eigen/types.py" = ["UP040"]
 # Tests keep their long names and docstring lines, which ruff format
 # cannot wrap (E501), and their seeded legacy np.random inputs, since
 # changing the generator changes the test data (NPY002). Test functions
@@ -78,3 +78,12 @@ convention = "numpy"
 # doctests run from the docstrings in src and the README example
 testpaths = ["tests", "src", "README.md"]
 addopts = "--import-mode=importlib --doctest-modules --doctest-glob=README.md"
+
+# Any run with --cov fails below 100% of lines and branches.
+[tool.coverage.run]
+branch = true
+source = ["thucyd"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true

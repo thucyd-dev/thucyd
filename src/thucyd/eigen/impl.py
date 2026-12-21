@@ -8,17 +8,23 @@ implementations can be compared.
 
 The public functions are `orient_eigenvectors` and
 `generate_oriented_eigenvectors`. The remaining functions are helpers for the
-two orientation methods (``"arcsin"`` and ``"arctan2"``), the Givens-rotation
-construction, the eigenvalue sort and the eigenvalue input handling.
+two orientation methods (``ARCSIN`` and ``ARCTAN2``), the Givens-rotation
+construction and the eigenvalue sort.
 """
 
-import warnings
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from .types import OrientedEigensystem
+from .types import (
+    EigenvalueVector,
+    EigenvectorMatrix,
+    OrientationAngleMatrix,
+    OrientationMethod,
+    OrientedEigensystem,
+    RotationMatrix,
+)
 
 # define API exposure
 __all__ = [
@@ -34,9 +40,9 @@ __all__ = [
 
 # noinspection SpellCheckingInspection,PyPep8Naming
 def orient_eigenvectors(
-    V: NDArray[np.floating],
-    E: NDArray[Any],
-    method: Literal["arcsin", "arctan2"] = "arcsin",
+    V: EigenvectorMatrix,
+    E: EigenvalueVector,
+    method: OrientationMethod | str = OrientationMethod.ARCTAN2,
     orient_to_first_orthant: bool = False,
 ) -> OrientedEigensystem:
     r"""Orient an eigenvector matrix to within a rotation of the identity.
@@ -44,20 +50,22 @@ def orient_eigenvectors(
     The columns of `V` are first sorted in descending order of the absolute
     value of their eigenvalues in `E`. A diagonal matrix `S` of +/-1 entries
     (reflections) is then found such that ``Vor = Vsort S`` is a rotation `R`
-    of the identity. The rotation is recorded as an upper-triangular matrix of
-    Givens angles, from which `generate_oriented_eigenvectors` rebuilds `R`.
-    The result is returned as an `OrientedEigensystem`, whose fields are read
-    by name.
+    of the identity. The rotation is recorded as an `OrientationAngleMatrix`
+    of Givens angles, from which `generate_oriented_eigenvectors` rebuilds
+    `R`. The result is returned as an `OrientedEigensystem`, whose fields are
+    read by name.
 
     Two methods are provided. They are equally valid and serve different
     purposes:
 
-    - ``"arcsin"`` is principally for temporally sequential regressions. Its
-      angles span [-pi/2, pi/2].
-    - ``"arctan2"`` is for temporally sequential covariance analysis. It uses
-      the modified arctan2 method, and its angles span [-pi, pi].
+    - `OrientationMethod.ARCSIN` (``"arcsin"``) is principally for
+      temporally sequential regressions. All of its angles span
+      [-pi/2, pi/2].
+    - `OrientationMethod.ARCTAN2` (``"arctan2"``) is for temporally
+      sequential covariance analysis. It uses the modified arctan2 method;
+      its azimuths span [-pi, pi] and its inclinations [-pi/2, pi/2].
 
-    ``"arcsin"`` is the default.
+    ``ARCTAN2`` is the default.
 
     Parameters
     ----------
@@ -65,42 +73,38 @@ def orient_eigenvectors(
         Eigenvector matrix whose columns are the eigenvectors.
     E : numpy.ndarray, shape (n,)
         Eigenvalue vector whose entries are associated with the columns of
-        `V`. A diagonal matrix of shape (n, n) is still accepted, with a
-        `FutureWarning`; its diagonal is used.
-    method : {"arcsin", "arctan2"}, default "arcsin"
-        Orientation method.
+        `V`. It must be a vector.
+    method : OrientationMethod or str, default OrientationMethod.ARCTAN2
+        Orientation method. A string is coerced with ``OrientationMethod``.
     orient_to_first_orthant : bool, default False
         If True, the first eigenvector is oriented to point into the first
-        orthant. Applies only to the ``"arctan2"`` method and is ignored by
-        ``"arcsin"``.
+        orthant. It affects only ``ARCTAN2`` and is ignored by ``ARCSIN``;
+        it is recorded in the result as passed, for both methods.
 
     Returns
     -------
     OrientedEigensystem
-        The oriented eigenvector matrix ``V`` (see Note 1), its eigenvalues
-        ``E`` (see Note 2), ``sign_flips``, ``angles_matrix``,
-        ``sort_indices`` and the ``method`` used. The fields are described in
-        `OrientedEigensystem`.
+        The oriented eigenvector matrix ``Vor`` (see Note 1), its eigenvalues
+        ``Eor`` (see Note 2), ``sign_flip_vector``, ``orientation_angles``,
+        ``sort_indices``, the ``method`` used and ``orient_to_first_orthant``
+        as passed. The fields are described in `OrientedEigensystem`.
 
     Raises
     ------
-    RuntimeError
-        If `method` is neither ``"arcsin"`` nor ``"arctan2"``.
-
-    Warns
-    -----
-    FutureWarning
-        If `E` is passed as a matrix rather than a vector. Passing a matrix
-        will be deprecated.
+    ValueError
+        If `V` is not 2-D and square, if `E` is not a vector of length
+        ``V.shape[0]``, or if `method` is not an `OrientationMethod`.
 
     See Also
     --------
     OrientedEigensystem : The returned result.
-    generate_oriented_eigenvectors : Rebuild ``V`` from ``angles_matrix``.
+    OrientationMethod : The orientation methods.
+    generate_oriented_eigenvectors : Rebuild ``Vor`` from
+        ``orientation_angles``.
     thucyd.eigen.impl.orient_eigenvectors_via_arcsin_method :
-        The ``"arcsin"`` method.
+        The ``ARCSIN`` method.
     thucyd.eigen.impl.orient_eigenvectors_via_modified_arctan2_method :
-        The ``"arctan2"`` method.
+        The ``ARCTAN2`` method.
 
     Notes
     -----
@@ -111,18 +115,18 @@ def orient_eigenvectors(
 
         V_{or} = V_{sort} \, S = R \, I .
 
-    1. The columns of the ``V`` field are ordered such that their associated
+    1. The columns of ``Vor`` are ordered such that their associated
        eigenvalues are sorted in descending order of absolute value. The
        absolute value is taken to treat the general case of an input
        Hermitian matrix. For data analysis, SVD yields a positive
        (semi)definite eigensystem, so negative eigenvalues are not attained.
-    2. The entries of the ``E`` field are ordered in descending absolute value
-       of the input eigenvalue vector `E`. When all eigenvalues are equal, no
-       sort is performed.
+    2. The entries of ``Eor`` are ordered in descending absolute value of the
+       input eigenvalue vector `E`. When all eigenvalues are equal, no sort
+       is performed.
 
-    ``"arcsin"`` flips each column, as it is reached, so that its diagonal
+    ``ARCSIN`` flips each column, as it is reached, so that its diagonal
     pivot is non-negative, then rotates it onto its constituent axis.
-    ``"arctan2"`` rotates without flipping and applies a single reflection to
+    ``ARCTAN2`` rotates without flipping and applies a single reflection to
     the last column only if needed; `orient_to_first_orthant` additionally
     flips the first column so that its first entry is non-negative.
 
@@ -139,46 +143,59 @@ def orient_eigenvectors(
     Examples
     --------
     >>> import numpy as np
-    >>> from thucyd.eigen import orient_eigenvectors
+    >>> from thucyd.eigen import OrientationMethod, orient_eigenvectors
     >>> np.set_printoptions(precision=4, suppress=True)
     >>> V = np.array([[-0.6, 0.8], [-0.8, -0.6]])
     >>> E = np.array([2.0, 1.0])
 
-    The ``"arcsin"`` method flips both columns, and its angle lies in
-    [-pi/2, pi/2]:
+    The default ``ARCTAN2`` method keeps `V` as is, since it is already a
+    rotation, and its azimuth lies in [-pi, pi]:
 
     >>> result = orient_eigenvectors(V, E)
-    >>> result.V
+    >>> result.method
+    <OrientationMethod.ARCTAN2: 'arctan2'>
+    >>> result.sign_flip_vector
+    array([1, 1])
+    >>> result.orientation_angles.eigenvector_angles(0).azimuth
+    -2.214297435588181
+
+    The ``ARCSIN`` method flips both columns, and its angle lies in
+    [-pi/2, pi/2]:
+
+    >>> result = orient_eigenvectors(V, E, method=OrientationMethod.ARCSIN)
+    >>> result.Vor
     array([[ 0.6, -0.8],
            [ 0.8,  0.6]])
-    >>> result.sign_flips
+    >>> result.sign_flip_vector
     array([-1., -1.])
-    >>> result.angles_matrix
-    array([[0.    , 0.9273],
-           [0.    , 0.    ]])
-    >>> result.method
-    'arcsin'
-
-    The ``"arctan2"`` method keeps `V` as is, since it is already a rotation,
-    and its angle lies in [-pi, pi]:
-
-    >>> result = orient_eigenvectors(V, E, method="arctan2")
-    >>> result.sign_flips
-    array([1, 1])
-    >>> result.angles_matrix
-    array([[ 0.    , -2.2143],
-           [ 0.    ,  0.    ]])
+    >>> print(result.orientation_angles)
+    [[0.     0.9273]
+     [0.     0.    ]]
     """
-    # handle E to ensure that it is a vector
-    Evec, is_vector = handle_eigenvalue_input(E)
-    if not is_vector:
-        warnings.warn(
-            (
-                "E must be passed as a vector in future releases. "
-                "Passing a matrix E will be deprecated."
-            ),
-            category=FutureWarning,
+    # validate the inputs at the public boundary
+    V = np.asarray(V)
+    E = np.asarray(E)
+    if V.ndim != 2 or V.shape[0] != V.shape[1]:
+        raise ValueError(
+            f"V must be a 2-D square eigenvector matrix, got shape {V.shape}"
         )
+    if E.ndim != 1:
+        raise ValueError(
+            "E must be a vector of eigenvalues with shape "
+            f"({V.shape[0]},), got shape {E.shape}"
+        )
+    if E.shape[0] != V.shape[0]:
+        raise ValueError(
+            f"E has {E.shape[0]} eigenvalues but V has {V.shape[0]} "
+            "eigenvectors; their lengths must match"
+        )
+    try:
+        method = OrientationMethod(method)
+    except ValueError:
+        valid = ", ".join(repr(m.value) for m in OrientationMethod)
+        raise ValueError(
+            f"Unknown method {method!r}; must be one of {valid}"
+        ) from None
 
     # the two methods differ only in the dtype of their sign flips
     result: tuple[
@@ -188,26 +205,23 @@ def orient_eigenvectors(
         NDArray[np.floating],
         NDArray[np.intp],
     ]
-    if method == "arcsin":
-        result = orient_eigenvectors_via_arcsin_method(V, Evec)
-    elif method == "arctan2":
-        result = orient_eigenvectors_via_modified_arctan2_method(
-            V, Evec, orient_to_first_orthant=orient_to_first_orthant
-        )
+    if method is OrientationMethod.ARCSIN:
+        result = orient_eigenvectors_via_arcsin_method(V, E)
     else:
-        raise RuntimeError(
-            f"Unknown method {method} -- must be 'arctan2' or 'arcsin'"
+        result = orient_eigenvectors_via_modified_arctan2_method(
+            V, E, orient_to_first_orthant=orient_to_first_orthant
         )
 
     # name the internal tuple's entries
     Vor, Eor, sign_flip_vector, theta_matrix, sort_indices = result
     return OrientedEigensystem(
-        V=Vor,
-        E=Eor,
-        sign_flips=sign_flip_vector,
-        angles_matrix=theta_matrix,
+        Vor=Vor,
+        Eor=Eor,
+        sign_flip_vector=sign_flip_vector,
+        orientation_angles=OrientationAngleMatrix(theta_matrix),
         sort_indices=sort_indices,
         method=method,
+        orient_to_first_orthant=orient_to_first_orthant,
     )
 
 
@@ -695,8 +709,8 @@ def construct_subspace_rotation_matrix(
         Pointer to the lower-right subspace embedded in R^full_dim, quoted in
         base(0) style.
     angles_col : numpy.ndarray, shape (full_dim,)
-        Rotation angles in the current subspace, typically one row of
-        `angles_matrix`.
+        Rotation angles in the current subspace, typically one row of the
+        orientation angle matrix.
 
     Returns
     -------
@@ -861,37 +875,6 @@ def sort_eigenvectors(
     return Vsort, Esort, sort_indices
 
 
-# noinspection PyPep8Naming
-def handle_eigenvalue_input(E: NDArray[Any]) -> tuple[NDArray[Any], bool]:
-    """Return the eigenvalues as a vector, whether `E` is a vector or matrix.
-
-    Parameters
-    ----------
-    E : numpy.ndarray, shape (n,) or (n, n)
-        Eigenvalues, either as a vector or as a diagonal matrix.
-
-    Returns
-    -------
-    Evec : numpy.ndarray, shape (n,)
-        Eigenvalue vector: `E` itself, or the diagonal of `E`.
-    is_vector : bool
-        True if `E` was passed as a vector.
-
-    Examples
-    --------
-    >>> import numpy as np
-    >>> from thucyd.eigen.impl import handle_eigenvalue_input
-    >>> np.set_printoptions(precision=4, suppress=True)
-    >>> Evec, is_vector = handle_eigenvalue_input(np.diag([3.0, 2.0]))
-    >>> Evec
-    array([3., 2.])
-    >>> is_vector
-    False
-    """
-    # compress a matrix to a vector, else return a vector
-    return (E, True) if E.ndim == 1 else (np.diag(E), False)
-
-
 # -----------------------------------------------------------------------------
 # Rotation generator code
 # -----------------------------------------------------------------------------
@@ -899,24 +882,27 @@ def handle_eigenvalue_input(E: NDArray[Any]) -> tuple[NDArray[Any], bool]:
 
 # noinspection SpellCheckingInspection,PyPep8Naming
 def generate_oriented_eigenvectors(
-    angles_matrix: NDArray[np.floating], kth_eigenvector: int | None = None
-) -> NDArray[np.floating]:
+    orientation_angles: OrientationAngleMatrix | NDArray[np.floating],
+    kth_eigenvector: int | None = None,
+) -> RotationMatrix:
     r"""Rebuild the oriented eigenvector matrix from its rotation angles.
 
     `orient_eigenvectors` consumes an eigenvector matrix `V` that is not
-    necessarily oriented and returns an `OrientedEigensystem` whose ``V``
-    field is `Vor`, its oriented counterpart, and whose ``angles_matrix``
-    field holds the rotation angles. This function consumes `angles_matrix`
-    instead of `V` and produces the rotation `R`, which equals `Vor`. Given
+    necessarily oriented and returns an `OrientedEigensystem` whose ``Vor``
+    field is its oriented counterpart and whose ``orientation_angles`` field
+    holds the rotation angles. This function consumes those angles instead
+    of `V` and produces the rotation `R`, which equals `Vor`. Given
     `kth_eigenvector`, it produces only the rotation `R_k` for that
-    eigenvector.
+    eigenvector. The natural call is
+    ``generate_oriented_eigenvectors(result.orientation_angles)``.
 
     Parameters
     ----------
-    angles_matrix : numpy.ndarray, shape (n, n)
+    orientation_angles : OrientationAngleMatrix or numpy.ndarray, shape (n, n)
         Upper-triangular matrix of Givens angles, as returned in the
-        ``angles_matrix`` field of the `OrientedEigensystem` from
-        `orient_eigenvectors`.
+        ``orientation_angles`` field of the `OrientedEigensystem` from
+        `orient_eigenvectors`, or the same angles as a plain array. It is
+        converted with ``np.asarray``.
     kth_eigenvector : int or None, default None
         If None, build the full rotation `R`. Otherwise, a base(1) index of
         the eigenvector whose rotation `R_k` is built: `R_k` rotates the
@@ -929,14 +915,13 @@ def generate_oriented_eigenvectors(
 
     See Also
     --------
-    orient_eigenvectors : Compute `Vor` and `angles_matrix` from `V`; use
-        ``generate_oriented_eigenvectors(result.angles_matrix)`` on its
-        result.
+    orient_eigenvectors : Compute `Vor` and `orientation_angles` from `V`.
     thucyd.eigen.OrientedEigensystem : The result of `orient_eigenvectors`.
+    thucyd.eigen.OrientationAngleMatrix : The layout of the angles.
     thucyd.eigen.impl.orient_eigenvectors_via_arcsin_method :
-        The ``"arcsin"`` method.
+        The ``ARCSIN`` method.
     thucyd.eigen.impl.orient_eigenvectors_via_modified_arctan2_method :
-        The ``"arctan2"`` method.
+        The ``ARCTAN2`` method.
 
     Notes
     -----
@@ -972,8 +957,8 @@ def generate_oriented_eigenvectors(
             R_{12}(\theta_{12}) \, R_{13}(\theta_{13}) \, R_{14}(\theta_{14}) .
         \tag{4}
 
-    The angles are read from `angles_matrix`, whose `k`-th row holds the
-    angles of `R_k`:
+    The angles are read from `orientation_angles`, whose `k`-th row holds
+    the angles of `R_k`:
 
     .. math::
 
@@ -985,7 +970,7 @@ def generate_oriented_eigenvectors(
         \end{pmatrix}
 
     The full dimension `n` of the space is inferred from the shape of
-    `angles_matrix`.
+    `orientation_angles`.
 
     References
     ----------
@@ -1008,13 +993,16 @@ def generate_oriented_eigenvectors(
     >>> V = np.array([[-0.6, 0.8], [-0.8, -0.6]])
     >>> E = np.array([2.0, 1.0])
     >>> result = orient_eigenvectors(V, E)
-    >>> R = generate_oriented_eigenvectors(result.angles_matrix)
+    >>> R = generate_oriented_eigenvectors(result.orientation_angles)
     >>> R
-    array([[ 0.6, -0.8],
-           [ 0.8,  0.6]])
-    >>> bool(np.allclose(R, result.V))
+    array([[-0.6,  0.8],
+           [-0.8, -0.6]])
+    >>> bool(np.allclose(R, result.Vor))
     True
     """
+    # accept the class or a plain array
+    angles_matrix = np.asarray(orientation_angles)
+
     # initialize
     full_dim = angles_matrix.shape[0]
 

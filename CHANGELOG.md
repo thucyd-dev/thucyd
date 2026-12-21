@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.1.0 (2026-12-21)
+
+**1.0.0 is yanked.** 1.1.0 corrects the 1.0.0 public API: the result uses the author's names and types, the method is an enum defaulting to `arctan2`, and the angles are a class (issue #15). The algorithms and the internal functions are unchanged.
+
+### Changed (breaking relative to 1.0.0)
+
+- `OrientedEigensystem` fields are renamed:
+
+  | 1.0.0 | 1.1.0 |
+  |---|---|
+  | `V` | `Vor` |
+  | `E` | `Eor` |
+  | `sign_flips` | `sign_flip_vector` |
+  | `angles_matrix` | `orientation_angles` (an `OrientationAngleMatrix`) |
+
+  `method` is now an `OrientationMethod`, which still equals its string.
+- The default method of `orient_eigenvectors` is `arctan2` (was `arcsin`). Pass `method="arcsin"` to keep the 1.0.0 results.
+- `E` must be a vector; a diagonal eigenvalue matrix raises `ValueError`.
+- An unknown `method` raises `ValueError` listing the valid methods (was `RuntimeError`).
+- `generate_oriented_eigenvectors` takes `orientation_angles` (was `angles_matrix`), as an `OrientationAngleMatrix` or a plain array, and returns a `RotationMatrix`.
+
+Before (1.0.0):
+
+```python
+result = thucyd.eigen.orient_eigenvectors(V, E)
+Vor, signs = result.V, result.sign_flips
+R = thucyd.eigen.generate_oriented_eigenvectors(result.angles_matrix)
+```
+
+After (1.1.0):
+
+```python
+result = thucyd.eigen.orient_eigenvectors(V, E, method="arcsin")
+Vor, signs = result.Vor, result.sign_flip_vector
+R = thucyd.eigen.generate_oriented_eigenvectors(result.orientation_angles)
+```
+
+### Added
+
+- `OrientationMethod`, a `StrEnum` with `ARCSIN` (principally for temporally sequential regressions) and `ARCTAN2` (for temporally sequential covariance analysis).
+- `OrientationAngleMatrix`, a read-only, strictly upper-triangular matrix of Givens angles, with `eigenvector_angles(k)`, `to_numpy()`, `n`, NumPy interoperability (`np.asarray`, `np.degrees`) and a printable form.
+- `EigenvectorAngles`, the azimuth and inclinations of one eigenvector, returned by `eigenvector_angles`.
+- The type aliases `EigenvectorMatrix`, `EigenvalueVector` and `RotationMatrix`, used in the public signatures.
+- `OrientedEigensystem.orient_to_first_orthant` records the flag as passed.
+- `orient_eigenvectors` validates its inputs: `V` must be 2-D and square, and `E` a vector of the same length, or a `ValueError` says what is wrong.
+- Test coverage is enforced at 100% of lines and branches (`fail_under = 100`).
+
+### Removed
+
+- Matrix `E` and its `FutureWarning`.
+- `thucyd.eigen.impl.handle_eigenvalue_input`.
+
+
 ## 1.0.0 (2026-12-21)
 
 The public result of `orient_eigenvectors` is a named, frozen dataclass instead of a 5-tuple, so fields can be added or reordered later without breaking callers (issue #13). The algorithms and the internal functions are unchanged.

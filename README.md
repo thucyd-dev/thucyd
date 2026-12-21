@@ -43,41 +43,78 @@ A quick example call to the `eigen` subpackage would be
 
 ```python
 >>> import numpy as np
+>>> from thucyd.eigen import OrientationMethod
 >>> V = np.eye(3).dot(np.diag([1., -1., 1.]))
 >>> E = np.arange(3)[::-1]
 >>> result = thucyd.eigen.orient_eigenvectors(V, E)
->>> result.V
-array([[1., 0., 0.],
-       [0., 1., 0.],
-       [0., 0., 1.]])
->>> result.sign_flips
+>>> result.method is OrientationMethod.ARCTAN2
+True
+>>> result.Vor
+array([[ 1.,  0.,  0.],
+       [ 0., -1.,  0.],
+       [ 0.,  0., -1.]])
+>>> result.sign_flip_vector
+array([ 1,  1, -1])
+>>> angles = result.orientation_angles.eigenvector_angles(0)
+>>> angles.azimuth, angles.inclinations
+(0.0, array([0.]))
+>>> arcsin = thucyd.eigen.orient_eigenvectors(V, E, method=OrientationMethod.ARCSIN)
+>>> arcsin.sign_flip_vector
 array([ 1., -1.,  1.])
->>> result.method
-'arcsin'
 
 ```
 
-`orient_eigenvectors` returns an `OrientedEigensystem`, a frozen dataclass whose fields are read by name: `V`, `E`, `sign_flips`, `angles_matrix`, `sort_indices` and `method`. `thucyd.eigen.generate_oriented_eigenvectors(result.angles_matrix)` rebuilds `result.V` from the angles.
+`orient_eigenvectors` returns an `OrientedEigensystem`, a frozen dataclass whose fields are read by name: `Vor`, `Eor`, `sign_flip_vector`, `orientation_angles`, `sort_indices`, `method` and `orient_to_first_orthant`. `thucyd.eigen.generate_oriented_eigenvectors(result.orientation_angles)` rebuilds `result.Vor` from the angles.
 
 
 ## Orientation Methods
 
-`orient_eigenvectors` offers two methods, selected with `method=`. They are equally valid and serve different purposes: `arcsin`, the default, is principally for temporally sequential regressions, and its angles span [-π/2, π/2]; `arctan2` is for temporally sequential covariance analysis, and its angles span [-π, π].
+`orient_eigenvectors` offers two methods, selected with `method=` as a `thucyd.eigen.OrientationMethod` or its string value. They are equally valid and serve different purposes:
+
+- `OrientationMethod.ARCSIN` (`"arcsin"`) is principally for temporally sequential regressions. All of its angles span [-π/2, π/2].
+- `OrientationMethod.ARCTAN2` (`"arctan2"`) is for temporally sequential covariance analysis. Its azimuths span [-π, π] and its inclinations [-π/2, π/2].
+
+`ARCTAN2` is the default. The angles come back as an `OrientationAngleMatrix`: row `k` holds eigenvector `k`'s Givens angles, with the azimuth (major angle) at `[k, k+1]` and the inclinations (minor angles) after it. `result.orientation_angles.eigenvector_angles(k)` returns them by name, `print(result.orientation_angles)` shows the matrix, and `np.asarray` or `to_numpy()` gives a plain array.
+
+
+## Upgrading from 1.0.0
+
+1.0.0 is yanked: 1.1.0 corrects its API, and it is the first 1.x release to build on. The algorithms are unchanged.
+
+| 1.0.0 | 1.1.0 |
+|---|---|
+| `result.V` | `result.Vor` |
+| `result.E` | `result.Eor` |
+| `result.sign_flips` | `result.sign_flip_vector` |
+| `result.angles_matrix` | `result.orientation_angles`, an `OrientationAngleMatrix` |
+| `result.method`, a string | `result.method`, an `OrientationMethod` (it still equals its string) |
+| | `result.orient_to_first_orthant`, the flag as passed |
+| `generate_oriented_eigenvectors(angles_matrix=...)` | `generate_oriented_eigenvectors(orientation_angles=...)` |
+
+`generate_oriented_eigenvectors(result.orientation_angles)` accepts the `OrientationAngleMatrix` or a plain array. An unknown `method` now raises `ValueError` (it was `RuntimeError`), and malformed `V` or `E` raise `ValueError` saying what is wrong.
+
+### The default method is now `arctan2`
+
+`orient_eigenvectors(V, E)` uses `OrientationMethod.ARCTAN2`; in 1.0.0 it used `arcsin`. To keep the 1.0.0 results, pass `method=OrientationMethod.ARCSIN` (or `method="arcsin"`).
+
+### `E` must be a vector
+
+`E` must be a 1-D vector of eigenvalues with one entry per column of `V`. A diagonal eigenvalue matrix, accepted with a deprecation warning up to 1.0.0, now raises `ValueError`; pass `np.diag(E)` instead.
 
 
 ## Upgrading from 0.x
 
-In 1.0.0, `orient_eigenvectors` returns an `OrientedEigensystem` instead of a 5-tuple, and the result can no longer be unpacked by position. Read the fields by name:
+Since 1.0, `orient_eigenvectors` returns an `OrientedEigensystem` instead of a 5-tuple, and the result can no longer be unpacked by position. Read the fields by name:
 
-| 0.x tuple position | 1.0 field |
+| 0.x tuple position | 1.1 field |
 |---|---|
-| 0 `Vor` | `V` |
-| 1 `Eor` | `E` |
-| 2 `sign_flip_vector` | `sign_flips` |
-| 3 `theta_matrix` | `angles_matrix` |
+| 0 `Vor` | `Vor` |
+| 1 `Eor` | `Eor` |
+| 2 `sign_flip_vector` | `sign_flip_vector` |
+| 3 `theta_matrix` | `orientation_angles` |
 | 4 `sort_indices` | `sort_indices` |
 
-The new `method` field records which method produced the result. For example, `Vor, Eor, signs, thetas, _ = orient_eigenvectors(V, E)` becomes `result = orient_eigenvectors(V, E)`, then `result.V`, `result.E`, `result.sign_flips` and `result.angles_matrix`.
+The `method` and `orient_to_first_orthant` fields record how the result was produced. For example, `Vor, Eor, signs, thetas, _ = orient_eigenvectors(V, E, method="arcsin")` becomes `result = orient_eigenvectors(V, E, method="arcsin")`, then `result.Vor`, `result.Eor`, `result.sign_flip_vector` and `result.orientation_angles`. Note that the default method in 0.x was `arcsin`, and in 1.1 it is `arctan2`.
 
 
 ## Package Dependency

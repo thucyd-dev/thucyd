@@ -4,13 +4,33 @@ This subpackage exports the public eigenanalysis functions implemented in
 `thucyd.eigen.impl`: `orient_eigenvectors`, which orients an eigenvector
 matrix with sign flips and records the embedded rotation angles, and
 `generate_oriented_eigenvectors`, which rebuilds the oriented matrix from
-those angles. It also exports `OrientedEigensystem`, the frozen dataclass
-that `orient_eigenvectors` returns, from `thucyd.eigen.types`.
+those angles. From `thucyd.eigen.types` it exports `OrientedEigensystem`,
+the frozen dataclass that `orient_eigenvectors` returns;
+`OrientationAngleMatrix` and `EigenvectorAngles`, which hold the angles;
+the `OrientationMethod` enum; and the named array types
+`EigenvectorMatrix`, `EigenvalueVector` and `RotationMatrix`.
 """
 
-# load .impl select functions into eigen namespace
-from .impl import *  # noqa F403
-from .types import OrientedEigensystem
+from .impl import generate_oriented_eigenvectors, orient_eigenvectors
+from .types import (
+    EigenvalueVector,
+    EigenvectorAngles,
+    EigenvectorMatrix,
+    OrientationAngleMatrix,
+    OrientationMethod,
+    OrientedEigensystem,
+    RotationMatrix,
+)
 
 # freeze API of the eigen subpackage
-__all__ = [*impl.__all__, "OrientedEigensystem"]  # noqa F405
+__all__ = [
+    "orient_eigenvectors",
+    "generate_oriented_eigenvectors",
+    "OrientedEigensystem",
+    "OrientationAngleMatrix",
+    "EigenvectorAngles",
+    "OrientationMethod",
+    "EigenvectorMatrix",
+    "EigenvalueVector",
+    "RotationMatrix",
+]

@@ -3,18 +3,16 @@
 Reference library for advanced eigenanalysis, published as `thucyd` on PyPI (primary) and
 conda-forge (secondary). See the two papers cited in the README for the theory.
 
-## Active work
+## Plans
 
-Issue #13 replaces the 5-tuple returned by `orient_eigenvectors` with a dataclass and releases
-1.0.0 to TestPyPI and PyPI. The plan and its progress checklist are in
-`docs/development/dataclass-1.0-plan.md` on branch `feature/issue-13.01`. Resume from the first
-unticked item in §11 of the plan.
+Each issue's plan lives in `docs/development/<name>-plan.md`, with its own progress checklist.
+This file holds only lasting conventions.
 
 ## Package Structure
 
 - `src/thucyd/eigen/` — `orient_eigenvectors`, `generate_oriented_eigenvectors`, the
-  `OrientedEigensystem` result type (`types.py`) and their
-  implementation (`impl.py`)
+  `OrientedEigensystem` result type, `OrientationMethod`, `OrientationAngleMatrix` and the
+  named array types (`types.py`), and their implementation (`impl.py`)
 - `tests/` — mirrors `src/`
 
 ## Conventions
@@ -46,6 +44,15 @@ unticked item in §11 of the plan.
 - Public API results are frozen, keyword-only dataclasses
   (`@dataclass(frozen=True, kw_only=True, slots=True, eq=False)`) in `src/thucyd/eigen/types.py`,
   read by field name; no tuple behaviour. Internal helpers may return tuples.
+- Method choices are `StrEnum`s (`OrientationMethod`); a public function accepts the enum or its
+  string and coerces with the enum.
+- Public array arguments and results use the named aliases in `types.py` (`EigenvectorMatrix`,
+  `EigenvalueVector`, `RotationMatrix`).
+- Inputs are checked at the public API boundary, with a `ValueError` that says what is wrong;
+  internal helpers trust their inputs.
+- Coverage must stay at 100% of lines and branches. `fail_under = 100` in `pyproject.toml`
+  enforces it, so a change that drops coverage fails CI. `# pragma: no cover` only on a line that
+  genuinely can't run, such as `if TYPE_CHECKING:`.
 
 ## Release
 
